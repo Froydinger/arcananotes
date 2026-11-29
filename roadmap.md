@@ -16,6 +16,9 @@
 - [x] Removed square mascot glow and login/AI empty-state backplates; regenerated transparent app icons; verified landing and login appearances and light/dark mascot rendering.
 
 
+- [x] Tip page: donors choose their own amount again (presets $3/$5/$10/$25 plus a typed amount); the server still enforces the $1–$1,000 range. Verified live: preset and typed $7 accepted, 1 cent / $99k / missing amount rejected.
+- [x] Standing rule recorded: security warnings are acceptable as long as fixing them would not break app functionality for anyone.
+
 ## Open
 - (nothing pending)
 

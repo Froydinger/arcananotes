@@ -1,15 +1,38 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 
+// The server owns the rules: which quick amounts exist, and the widest range a
+// donor may type in. A donor may choose any amount inside that range.
+const DONATION_PRESETS_IN_CENTS: Record<string, number> = {
+  "3": 300,
+  "5": 500,
+  "10": 1000,
+  "25": 2500,
+};
+const MIN_DONATION_CENTS = 100;
+const MAX_DONATION_CENTS = 100000;
+
+function resolveAmountInCents(body: { preset?: unknown; amountInCents?: unknown }): number {
+  const preset = String(body?.preset ?? "");
+  if (preset) {
+    const presetAmount = DONATION_PRESETS_IN_CENTS[preset];
+    if (!presetAmount) throw new Error("Invalid contribution amount");
+    return presetAmount;
+  }
+
+  const typed = Number(body?.amountInCents);
+  if (!Number.isInteger(typed) || typed < MIN_DONATION_CENTS || typed > MAX_DONATION_CENTS) {
+    throw new Error("Amount must be between $1 and $1,000");
+  }
+  return typed;
+}
+
 async function createDonationCheckout(options: {
   amountInCents: number;
   customerEmail?: string;
   returnUrl: string;
   environment: StripeEnv;
 }) {
-  if (!options.amountInCents || options.amountInCents < 100 || options.amountInCents > 100000) {
-    throw new Error("Amount must be between $1 and $1,000");
-  }
   const stripe = createStripeClient(options.environment);
   const session = await stripe.checkout.sessions.create({
     line_items: [{
@@ -42,14 +65,11 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-    const amountInCents = Number(body?.amountInCents);
     const environment = body?.environment;
     const returnUrl = String(body?.returnUrl ?? '');
     const customerEmail = body?.customerEmail ? String(body.customerEmail) : undefined;
 
-    if (!Number.isInteger(amountInCents)) {
-      throw new Error('Invalid amount');
-    }
+    const amountInCents = resolveAmountInCents(body);
     if (environment !== 'sandbox' && environment !== 'live') {
       throw new Error('Invalid environment');
     }

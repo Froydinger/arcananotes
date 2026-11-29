@@ -3,16 +3,19 @@ import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
 
 interface SupportCheckoutProps {
-  amountInCents: number;
+  /** Dollar amount the donor chose. The server re-checks it against its own bounds. */
+  amountDollars: number;
+  /** Preset key when one of the quick amounts was used. */
+  preset?: string;
   customerEmail?: string;
   returnUrl?: string;
 }
 
-export function SupportCheckout({ amountInCents, customerEmail, returnUrl }: SupportCheckoutProps) {
+export function SupportCheckout({ amountDollars, preset, customerEmail, returnUrl }: SupportCheckoutProps) {
   const fetchClientSecret = async (): Promise<string> => {
     const { data, error } = await supabase.functions.invoke("create-donation-checkout", {
       body: {
-        amountInCents,
+        ...(preset ? { preset } : { amountInCents: Math.round(amountDollars * 100) }),
         customerEmail,
         returnUrl: returnUrl ?? `${window.location.origin}/support?status=thanks`,
         environment: getStripeEnvironment(),

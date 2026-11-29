@@ -18,7 +18,7 @@ export default function SupportPage() {
 
   const [selected, setSelected] = useState<number | null>(5);
   const [custom, setCustom] = useState("");
-  const [checkoutAmount, setCheckoutAmount] = useState<number | null>(null);
+  const [checkout, setCheckout] = useState<{ dollars: number; preset: string | null } | null>(null);
 
   const amount = selected ?? Number(custom);
   const validAmount = Number.isFinite(amount) && amount >= 1 && amount <= 1000;
@@ -58,16 +58,17 @@ export default function SupportPage() {
               <p className="text-sm text-muted-foreground">
                 Contributions aren't available right now. Please check back soon.
               </p>
-            ) : checkoutAmount ? (
+            ) : checkout ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Contributing ${checkoutAmount}</span>
-                  <Button variant="ghost" size="sm" onClick={() => setCheckoutAmount(null)}>
+                  <span className="text-muted-foreground">Contributing ${checkout.dollars}</span>
+                  <Button variant="ghost" size="sm" onClick={() => setCheckout(null)}>
                     Change amount
                   </Button>
                 </div>
                 <SupportCheckout
-                  amountInCents={Math.round(checkoutAmount * 100)}
+                  amountDollars={checkout.dollars}
+                  preset={checkout.preset ?? undefined}
                   customerEmail={user?.email ?? undefined}
                 />
               </div>
@@ -118,7 +119,14 @@ export default function SupportPage() {
                 <Button
                   className="w-full"
                   disabled={!validAmount}
-                  onClick={() => setCheckoutAmount(Number(amount))}
+                  onClick={() => {
+                    if (validAmount) {
+                      setCheckout({
+                        dollars: Number(amount),
+                        preset: selected !== null ? String(selected) : null,
+                      });
+                    }
+                  }}
                 >
                   Continue
                 </Button>
