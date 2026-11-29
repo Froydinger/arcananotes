@@ -2,7 +2,7 @@
 // Body background MUST stay white (#ffffff) even though the app is dark-themed.
 
 export const LOGO_URL =
-  'https://arcnotes.pro/__l5e/assets-v1/b7ef9930-bd20-4211-9bf8-6aa9ed21af99/arc-pencil-logo.png'
+  'https://arcnotes.pro/__l5e/assets-v1/1013c45b-be83-4b2c-ba62-636a80f14435/arc-blue-mascot.png'
 
 export const BRAND_NAME = 'Arc Notes'
 export const PRIMARY = '#0EA5E9' // hsl(199 89% 48%)

@@ -555,7 +555,10 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed right-5 bottom-5 z-[60] group"
+          className={cn(
+            "fixed right-5 z-[60] group",
+            isNotePage ? "bottom-5" : "bottom-24 md:bottom-5"
+          )}
           aria-label="Chat with Arc"
         >
           <img
