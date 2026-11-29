@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
         .eq('shared_with_user_id', user.id)
         .single()
 
-      hasAccess = !!shareAccess
+      hasAccess = shareAccess?.permission === 'write'
     }
 
     if (!hasAccess) {

@@ -278,7 +278,9 @@ When users ask how to use the app, explain these features clearly and warmly.
 - **/**: Open Insert Block menu
 - **Arrow keys + Enter**: Navigate slash menu (desktop)`
       },
-      ...(Array.isArray(messages) ? messages : []),
+      ...(Array.isArray(messages) ? messages : [])
+        .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .map((m: any) => ({ role: m.role, content: m.content })),
     ];
 
     const response = await fetch("https://api.openai.com/v1/chat/completions", {

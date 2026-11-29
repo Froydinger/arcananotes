@@ -73,7 +73,10 @@ Deno.serve(async (req) => {
     if (environment !== 'sandbox' && environment !== 'live') {
       throw new Error('Invalid environment');
     }
-    if (!returnUrl.startsWith('http')) {
+    const ALLOWED_RETURN_HOSTS = ['arcnotes.pro', 'www.arcnotes.pro', 'arcananotes.com', 'arcnotes.lovable.app', 'localhost'];
+    let returnHost = '';
+    try { returnHost = new URL(returnUrl).hostname; } catch { /* invalid */ }
+    if (!returnHost || !(ALLOWED_RETURN_HOSTS.includes(returnHost) || returnHost.endsWith('.lovable.app') || returnHost.endsWith('.lovableproject.com'))) {
       throw new Error('Invalid return URL');
     }
 

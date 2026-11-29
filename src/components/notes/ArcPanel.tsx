@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { sanitizeForDisplay } from '@/lib/sanitization';
 import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
 import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
 import { parseArcEdits, applySurgicalEdit, applySurgicalEdits, type ArcEdit } from '@/lib/surgicalEdit';
@@ -734,7 +735,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                                             <div className="text-[12px] leading-snug line-through opacity-60">{edit.find}</div>
                                             <div
                                               className="text-[12px] leading-snug mt-1 text-foreground"
-                                              dangerouslySetInnerHTML={{ __html: edit.replace || '<em>(removed)</em>' }}
+                                              dangerouslySetInnerHTML={{ __html: edit.replace ? sanitizeForDisplay(edit.replace) : '<em>(removed)</em>' }}
                                             />
                                             <button
                                               onClick={() => applyOneEdit(edit)}
