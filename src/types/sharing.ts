@@ -26,6 +26,7 @@ export interface NoteWithSharing {
   id: string;
   title: string;
   content: string;
+  encrypted_payload?: import("@/lib/noteEncryption").EncryptedNote | null;
   createdAt: string;
   updatedAt: string;
   featured_image?: string;

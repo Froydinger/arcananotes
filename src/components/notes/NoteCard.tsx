@@ -5,11 +5,15 @@ import { Note } from '@/contexts/NoteContext';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Users, Eye, Edit, ArrowUpRight, Pin, Trash2, CheckSquare, Circle, CheckCircle2, Clock, Copy } from 'lucide-react';
+import { Users, Eye, Edit, ArrowUpRight, Pin, Trash2, CheckSquare, Circle, CheckCircle2, Clock, Copy, MoreHorizontal, Lock } from 'lucide-react';
 import type { NoteWithSharing, ChecklistItem } from '@/types/sharing';
 import { useIsTouchDevice } from '@/hooks/use-touch-device';
 import { useTitleFont } from '@/hooks/useTitleFont';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { PinLockDialog } from './PinLockDialog';
 import { supabase } from '@/integrations/supabase/client';
 
 interface NoteCardProps {
@@ -25,15 +29,20 @@ interface NoteCardProps {
 }
 
 export default function NoteCard({ note, onShareClick, isSelected = false, onPress, onOpen, isPinned = false, onTogglePin, onDelete, onDuplicate }: NoteCardProps) {
+  const isMobile = useIsMobile();
+  const [menuOpen, setMenuOpen] = useState(false);
   const titleFont = useTitleFont();
   const { isTouchDevice, isIOS } = useIsTouchDevice();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [lockOpen, setLockOpen] = useState(false);
+  const locked = !!note.encrypted_payload;
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
 
   const isChecklist = 'note_type' in note && note.note_type === 'checklist';
 
   // Load checklist items for checklist notes - with delay to prevent thundering herd
   useEffect(() => {
-    if (!isChecklist) return;
+    if (!isChecklist || locked) { setChecklistItems([]); return; }
     
     // Small staggered delay based on note id to prevent all cards querying at once
     const delay = Math.random() * 200;
@@ -50,7 +59,7 @@ export default function NoteCard({ note, onShareClick, isSelected = false, onPre
     }, delay);
     
     return () => clearTimeout(timeoutId);
-  }, [note.id, isChecklist]);
+  }, [note.id, isChecklist, locked]);
 
   // Check if this note is shared with the user (they don't own it)
   const isSharedWithUser = 'isSharedWithUser' in note && note.isSharedWithUser && !note.isOwnedByUser;
@@ -85,9 +94,12 @@ export default function NoteCard({ note, onShareClick, isSelected = false, onPre
 
   return (
     <Card
+      data-note-id={note.id}
+      data-locked={locked || undefined}
       className={`
         cursor-pointer group relative overflow-hidden
         glass-card note-card-outline
+        ${locked ? "locked-note-card" : ""}
         transition-all duration-350 ease-bounce-out
         h-[200px] flex flex-col
         ${!isTouchDevice ? 'hover:shadow-elevated-lg hover:-translate-y-1 hover:ring-1 hover:ring-accent/20' : ''}
@@ -119,103 +131,47 @@ export default function NoteCard({ note, onShareClick, isSelected = false, onPre
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
       </div>
 
-      {/* Pin button in top right corner */}
-      <Button
-        variant="secondary"
-        size="sm"
-        className={`
-          absolute top-3 right-3 h-8 w-8 rounded-full p-0 z-10
-          glass backdrop-blur-md border-border/30
-          transition-all duration-250 ease-bounce-out
-          ${isSelected ? 'opacity-100 pointer-events-auto' : 'opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto'}
-          ${isPinned ? 'opacity-100 pointer-events-auto' : ''}
-          hover:scale-110
-        `}
-        aria-label={isPinned ? 'Unpin note' : 'Pin note'}
-        onClick={(e) => {
-          e.stopPropagation();
-          onTogglePin?.(note);
-        }}
-      >
-        <Pin className={`h-4 w-4 ${isPinned ? 'text-accent' : ''}`} fill={isPinned ? "currentColor" : "none"} />
-      </Button>
-
-      {/* Duplicate button */}
-      {onDuplicate && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`
-            absolute top-3 right-12 h-8 w-8 rounded-full p-0 z-10
-            glass backdrop-blur-md border-border/30
-            hover:bg-accent/10 hover:border-accent/30
-            transition-all duration-250 ease-bounce-out
-            ${isSelected ? 'opacity-100 pointer-events-auto' : 'opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto'}
-            hover:scale-110
-          `}
-          aria-label="Duplicate note"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDuplicate(note);
-          }}
-        >
-          <Copy className="h-4 w-4" />
-        </Button>
-      )}
-
-      {/* Delete button */}
-      {onDelete && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`
-                absolute top-3 h-8 w-8 rounded-full p-0 z-10
-                glass backdrop-blur-md border-border/30
-                hover:bg-destructive/10 hover:border-destructive/30
-                transition-all duration-250 ease-bounce-out
-                ${isSelected ? 'opacity-100 pointer-events-auto' : 'opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto'}
-                hover:scale-110
-              `}
-              style={{ right: onDuplicate ? '5.25rem' : '3rem' }}
-              aria-label="Delete note"
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-            >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent className="glass-card border-border/30">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="font-display flex items-center gap-2">
-                <Trash2 className="h-5 w-5 text-destructive" />
-                Permanently Delete Note
-              </AlertDialogTitle>
-              <AlertDialogDescription className="space-y-2">
-                <span className="block font-medium text-destructive">⚠️ This action cannot be undone.</span>
-                <span className="block">This note will be permanently deleted. We don't have a Recently Deleted folder — once it's gone, it's gone forever.</span>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(note);
-                }}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full"
-              >
-                Delete Forever
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
+      {isMobile ? <>
+        <Button variant="secondary" size="icon" aria-label="Note options" className="absolute top-2 right-2 h-11 w-11 rounded-full z-10 border border-border/30" onClick={e => { e.stopPropagation(); setMenuOpen(true); }}><MoreHorizontal className="h-5 w-5" /></Button>
+        <Dialog open={menuOpen} onOpenChange={setMenuOpen}><DialogContent className="note-actions-sheet" onClick={e => e.stopPropagation()}>
+          <DialogHeader className="text-left"><DialogTitle>Note options</DialogTitle><DialogDescription className="truncate">{note.title}</DialogDescription></DialogHeader>
+          <div className="space-y-1">
+            {onDuplicate && <button disabled={locked} className="note-action" onClick={() => { setMenuOpen(false); onDuplicate(note); }}><Copy className="h-5 w-5" />Copy note</button>}
+            {onTogglePin && <button className="note-action" onClick={() => { setMenuOpen(false); onTogglePin(note); }}><Pin className="h-5 w-5" />{isPinned ? 'Unpin note' : 'Pin note'}</button>}
+            {note.isOwnedByUser && <button className="note-action" onClick={() => { setMenuOpen(false); locked ? onOpen?.(note) : setLockOpen(true); }}><Lock className="h-5 w-5" />{locked ? 'Unlock note' : 'Lock with PIN'}</button>}
+            {onDelete && <button className="note-action text-destructive border-t border-border" onClick={() => { setMenuOpen(false); setDeleteOpen(true); }}><Trash2 className="h-5 w-5" />Delete note</button>}
+          </div>
+        </DialogContent></Dialog>
+      </> : <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" size="icon" aria-label="Note options" className="absolute top-3 right-3 h-8 w-8 rounded-full z-10 border border-border/30" onClick={e => e.stopPropagation()}>
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-52 p-2 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-sm" align="end" onClick={e => e.stopPropagation()}>
+          {onDuplicate && <DropdownMenuItem disabled={locked} onSelect={() => onDuplicate(note)}><Copy className="h-4 w-4 mr-2" />Copy note</DropdownMenuItem>}
+          {onTogglePin && <DropdownMenuItem onSelect={() => onTogglePin(note)}><Pin className="h-4 w-4 mr-2" />{isPinned ? 'Unpin note' : 'Pin note'}</DropdownMenuItem>}
+          {note.isOwnedByUser && <DropdownMenuItem onSelect={() => locked ? onOpen?.(note) : setLockOpen(true)}><Lock className="h-4 w-4 mr-2" />{locked ? 'Unlock note' : 'Lock with PIN'}</DropdownMenuItem>}
+          {onDelete && <><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4 mr-2" />Delete note</DropdownMenuItem></>}
+        </DropdownMenuContent>
+      </DropdownMenu>}
+      {isPinned && <Pin className="absolute bottom-3 right-20 h-3.5 w-3.5 text-muted-foreground" fill="currentColor" aria-label="Pinned note" />}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent onClick={e => e.stopPropagation()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Permanently Delete Note</AlertDialogTitle>
+            <AlertDialogDescription>This permanently deletes the note and cannot be undone.{locked ? ' No PIN is needed.' : ''}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={e => { e.stopPropagation(); onDelete?.(note); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete Forever</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {lockOpen && <PinLockDialog note={note} open={lockOpen} onOpenChange={setLockOpen} />}
 
       {/* Share button */}
-      {onShareClick && (
+      {onShareClick && !locked && (
         <Button
           variant="ghost"
           size="sm"
@@ -284,7 +240,7 @@ export default function NoteCard({ note, onShareClick, isSelected = false, onPre
         )}
 
         <div className="flex items-center gap-2 mb-3 pr-10">
-          {('note_type' in note && note.note_type === 'checklist') && (
+          {locked ? <Lock className="h-4 w-4 text-lock-gold flex-shrink-0" /> : ('note_type' in note && note.note_type === 'checklist') && (
             <CheckSquare className="h-4 w-4 text-accent/70 flex-shrink-0" />
           )}
           <h3 className={`
@@ -298,7 +254,7 @@ export default function NoteCard({ note, onShareClick, isSelected = false, onPre
           </h3>
         </div>
 
-        {isChecklist ? (
+        {locked ? <p className="text-sm text-muted-foreground">Encrypted. Enter your PIN to open.</p> : isChecklist ? (
           <div className="space-y-2 overflow-hidden">
             {checklistItems.length > 0 ? (
               checklistItems.slice(0, 3).map((item) => (

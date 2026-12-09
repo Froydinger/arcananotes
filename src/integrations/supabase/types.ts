@@ -23,6 +23,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -45,16 +46,17 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          messages: Json
+          messages: NonNullable<Json>
           note_id: string | null
           title: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           note_id?: string | null
           title?: string
           updated_at?: string
@@ -63,7 +65,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           note_id?: string | null
           title?: string
           updated_at?: string
@@ -89,6 +91,7 @@ export type Database = {
           position: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           content?: string
@@ -128,6 +131,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -160,6 +164,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -188,6 +193,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -217,6 +223,7 @@ export type Database = {
           original_title: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           created_at?: string
@@ -248,6 +255,7 @@ export type Database = {
           content: string | null
           created_at: string
           deleted_at: string | null
+          encrypted_payload: Json | null
           featured_image: string | null
           id: string
           note_type: string
@@ -256,10 +264,12 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
           deleted_at?: string | null
+          encrypted_payload?: Json | null
           featured_image?: string | null
           id?: string
           note_type?: string
@@ -272,6 +282,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           deleted_at?: string | null
+          encrypted_payload?: Json | null
           featured_image?: string | null
           id?: string
           note_type?: string
@@ -295,6 +306,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_user_email?: string | null
@@ -333,6 +345,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth_key: string
           created_at?: string
@@ -369,6 +382,7 @@ export type Database = {
           shared_with_username: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -417,6 +431,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string | null
@@ -457,6 +472,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -491,6 +507,7 @@ export type Database = {
           username: string | null
           username_prompt_last_shown: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_enabled?: boolean | null
           body_font?: string | null
@@ -562,11 +579,65 @@ export type Database = {
         Args: { note_id_param: string }
         Returns: boolean
       }
+      remove_note_encryption: {
+        Args: {
+          p_content: string
+          p_expected_updated_at: string
+          p_items: Json
+          p_note_id: string
+          p_title: string
+        }
+        Returns: {
+          content: string | null
+          created_at: string
+          deleted_at: string | null
+          encrypted_payload: Json | null
+          featured_image: string | null
+          id: string
+          note_type: string
+          pinned: boolean
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "notes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       remove_shared_note_access: {
         Args: { note_id_param: string }
         Returns: boolean
       }
       restore_note: { Args: { note_id_param: string }; Returns: boolean }
+      save_encrypted_note: {
+        Args: {
+          p_expected_updated_at: string
+          p_note_id: string
+          p_payload: Json
+        }
+        Returns: {
+          content: string | null
+          created_at: string
+          deleted_at: string | null
+          encrypted_payload: Json | null
+          featured_image: string | null
+          id: string
+          note_type: string
+          pinned: boolean
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "notes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       soft_delete_note: { Args: { note_id_param: string }; Returns: boolean }
       user_has_note_access: {
         Args: { p_note_id: string; p_user_id: string }

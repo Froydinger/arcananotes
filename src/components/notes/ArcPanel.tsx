@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { sanitizeForDisplay } from '@/lib/sanitization';
+import { NOTE_TEMPLATES, getNoteTemplate } from '@/lib/noteTemplates';
 import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
 import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
 import { parseArcEdits, applySurgicalEdit, applySurgicalEdits, type ArcEdit } from '@/lib/surgicalEdit';
@@ -33,16 +34,6 @@ type Conversation = {
   created_at: string;
   updated_at: string;
 };
-
-const SUGGEST_PROMPTS = [
-  "Write me a completely fresh, original note I haven't seen before. Surprise me with the topic and angle. Give me just the note text, ready to use.",
-  "Generate a unique note on an unexpected topic. Be creative and avoid common themes. Give me just the note text.",
-  "Create a note with a fresh perspective — pick an unusual angle no one else is writing about. Give me just the note text.",
-  "Write a note that would make someone stop and think. Pick a topic and take a bold stance. Give me just the note text.",
-  "Craft an original note about something counterintuitive or surprising. Avoid clichés. Give me just the note text.",
-];
-
-const getRandomSuggestPrompt = () => SUGGEST_PROMPTS[Math.floor(Math.random() * SUGGEST_PROMPTS.length)];
 
 const QUICK_PROMPTS = [
   { label: 'Suggest a Note', prompt: '' as string, dynamic: true },
@@ -72,6 +63,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvoId, setActiveConvoId] = useState<string | null>(null);
   const [vpStyle, setVpStyle] = useState<CSSProperties>({});
@@ -177,6 +169,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   }, [user, noteId]);
 
   const handleNewChat = () => {
+    setShowTemplates(false);
     setMessages([]);
     setInput('');
     setIsLoading(false);
@@ -355,9 +348,27 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   };
 
   const handleQuickPrompt = (prompt: typeof QUICK_PROMPTS[number]) => {
+    if ('dynamic' in prompt && prompt.dynamic) {
+      setShowTemplates(true);
+      return;
+    }
     const includeContext = prompt.requiresContent !== undefined;
-    const text = (prompt as any).dynamic ? getRandomSuggestPrompt() : prompt.prompt;
-    streamChat(text, includeContext);
+    streamChat(prompt.prompt, includeContext);
+  };
+
+  const handleTemplate = async (templateId: string) => {
+    const template = getNoteTemplate(templateId);
+    if (!template || isLoading) return;
+    setShowTemplates(false);
+    const nextMessages: Message[] = [
+      ...messages,
+      { role: 'user', content: `Give me a blank ${template.label.toLowerCase()} to fill out.` },
+      { role: 'assistant', content: template.content },
+    ];
+    setMessages(nextMessages);
+    const id = await saveConversation(nextMessages, activeConvoId);
+    if (id) setActiveConvoId(id);
+    loadConversations();
   };
 
   const formatToHtml = (text: string): string => {
@@ -680,7 +691,20 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                           Your writing assistant. I'll help you brainstorm, edit, and craft great notes.
                         </p>
                       </div>
-                      <div className="flex flex-wrap justify-center gap-1.5 mt-2">
+                      {showTemplates ? (
+                        <div className="w-full space-y-2 animate-in fade-in duration-200">
+                          <p className="text-xs text-muted-foreground">Pick something useful. No blog posts.</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {NOTE_TEMPLATES.map(template => (
+                              <button key={template.id} onClick={() => handleTemplate(template.id)} className="rounded-xl border border-border/50 bg-muted p-3 text-left transition-colors hover:border-accent/40">
+                                <span className="block text-xs font-medium text-foreground">{template.label}</span>
+                                <span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">{template.description}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <button onClick={() => setShowTemplates(false)} className="text-xs text-muted-foreground underline underline-offset-4">Back to suggestions</button>
+                        </div>
+                      ) : <div className="flex flex-wrap justify-center gap-1.5 mt-2">
                         {QUICK_PROMPTS.map((p) => (
                           <button
                             key={p.label}
@@ -691,7 +715,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                             {p.label}
                           </button>
                         ))}
-                      </div>
+                      </div>}
                     </div>
                   ) : (
                     messages.map((msg, i) => (

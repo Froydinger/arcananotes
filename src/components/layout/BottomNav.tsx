@@ -73,7 +73,7 @@ export function BottomNav() {
     <>
       {/* Mobile Bottom Navigation */}
       <nav className={cn(
-        "fixed bottom-0 left-0 right-0 z-50 md:hidden transition-transform duration-300 overflow-visible",
+        "fixed bottom-0 left-0 right-0 z-50 md:hidden transition-transform duration-300 overflow-visible pointer-events-none [&_button]:pointer-events-auto",
         (isKeyboardOpen || isNotePage) && "translate-y-full"
       )}>
         {/* Navigation Items - Left aligned */}

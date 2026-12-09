@@ -35,6 +35,7 @@ import { ShareManager } from "@/components/notes/ShareManager";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import { handleNoteKeyboard } from "@/lib/viewport";
+import { EncryptedNoteEditor } from "@/components/notes/EncryptedNoteEditor";
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 
 
@@ -71,7 +72,7 @@ const NotePage = () => {
   // Blur first so the editor accepts the restored content instead of guarding it as "being typed in"
   const applyHistoryState = useCallback(
     (state: { title: string; content: string } | null) => {
-      if (!state || !note) return;
+      if (!state || !note || note.encrypted_payload) return;
       const active = document.activeElement as HTMLElement | null;
       if (active && active !== document.body) active.blur();
       updateNote(note.id, { title: state.title, content: state.content }, true);
@@ -216,6 +217,8 @@ const NotePage = () => {
   if (!note) {
     return <div className="p-8">Note not found</div>;
   }
+
+  if (note.encrypted_payload) return <EncryptedNoteEditor key={note.id} note={note} />;
 
   const isReadOnly = note.isSharedWithUser && note.userPermission === 'read';
 

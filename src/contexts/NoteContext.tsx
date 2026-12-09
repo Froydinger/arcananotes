@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -24,7 +24,7 @@ type NoteContextType = {
   dailyPrompts: WritingPrompt[];
   loading: boolean;
   hasInitialLoad: boolean;
-  addNote: (noteType?: NoteType) => Promise<Note>;
+  addNote: (noteType?: NoteType, initial?: { title: string; content: string }) => Promise<Note>;
   updateNote: (id: string, updates: Partial<Note>, silent?: boolean) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
   duplicateNote: (id: string) => Promise<Note | null>;
@@ -257,6 +257,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [dailyPrompts, setDailyPrompts] = useState<WritingPrompt[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasInitialLoad, setHasInitialLoad] = useState(false);
+  const mutationVersion = useRef(0);
   
   const { user } = useAuth();
   const { toast } = useToast();
@@ -354,6 +355,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, isOnline]);
 
   const loadNotes = async () => {
+    const version = mutationVersion.current;
     console.log('loadNotes: Starting, setting loading to true');
     setLoading(true);
     
@@ -368,7 +370,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const offlineNotes = await offlineStorage.loadNotes(user.id);
       console.log('loadNotes: Loaded offline notes:', offlineNotes.length);
       
-      if (offlineNotes.length > 0) {
+      if (offlineNotes.length > 0 && version === mutationVersion.current) {
         setNotes(offlineNotes);
         console.log('loadNotes: Set notes from offline storage');
       }
@@ -463,6 +465,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         id: note.id,
         title: note.title,
         content: note.content || '',
+        encrypted_payload: note.encrypted_payload as unknown as Note['encrypted_payload'],
         createdAt: note.created_at,
         updatedAt: note.updated_at,
         featured_image: note.featured_image || undefined,
@@ -493,6 +496,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
       );
 
+      if (version !== mutationVersion.current) return;
       setNotes(allNotes);
       
       // Save owned notes to offline storage for future offline access
@@ -501,7 +505,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Error loading notes:', error);
       // Try to load offline notes as fallback
       const offlineNotes = await offlineStorage.loadNotes(user!.id);
-      setNotes(offlineNotes);
+      if (version === mutationVersion.current) setNotes(offlineNotes);
       
       if (offlineNotes.length > 0) {
         toast({
@@ -579,7 +583,8 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('lastPromptsRefreshDate', new Date().toISOString());
   };
 
-  const addNote = async (noteType: NoteType = 'note'): Promise<Note> => {
+  const addNote = async (noteType: NoteType = 'note', initial?: { title: string; content: string }): Promise<Note> => {
+    mutationVersion.current++;
     if (!user) {
       throw new Error('User must be authenticated to add notes');
     }
@@ -587,8 +592,8 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isChecklist = noteType === 'checklist';
     const tempNote: Note = {
       id: crypto.randomUUID(),
-      title: isChecklist ? 'Untitled Checklist' : 'Untitled Note',
-      content: '',
+      title: initial?.title ?? (isChecklist ? 'Untitled Checklist' : 'Untitled Note'),
+      content: initial?.content ?? '',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       user_id: user.id,
@@ -633,11 +638,8 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isSharedWithUser: false,
       };
 
-      setNotes(prevNotes => 
-        prevNotes.map(note => 
-          note.id === tempNote.id ? dbNote : note
-        )
-      );
+      mutationVersion.current++;
+      setNotes(prevNotes => [dbNote, ...prevNotes.filter(note => note.id !== tempNote.id && note.id !== dbNote.id)]);
 
       // Save to offline storage
       await offlineStorage.saveNote(dbNote, user.id);
@@ -666,9 +668,14 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateNote = async (id: string, updates: Partial<Note>, silent = true) => {
+    mutationVersion.current++;
     if (!user) {
       console.error('User must be authenticated to update notes');
       return;
+    }
+
+    if (notes.find(note => note.id === id)?.encrypted_payload) {
+      throw new Error('Open the encrypted editor to save this note.');
     }
 
     // Optimistically update local state
@@ -730,6 +737,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteNote = async (id: string) => {
+    mutationVersion.current++;
     if (!user) {
       console.error('User must be authenticated to delete notes');
       return;
@@ -910,6 +918,11 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const noteToDuplicate = notes.find(note => note.id === id);
     if (!noteToDuplicate) {
       console.error('Note not found');
+      return null;
+    }
+
+    if (noteToDuplicate.encrypted_payload) {
+      toast({ title: 'Unlock the note first', description: 'Encrypted notes cannot be copied while locked.' });
       return null;
     }
 

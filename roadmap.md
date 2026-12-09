@@ -23,6 +23,8 @@
 - (nothing pending)
 
 ## Latest completed update
+- [x] Shared mobile dialogs, side panels, dropdowns, and popovers use solid bottom-drawer surfaces and large controls, preserving desktop placement and full-screen PIN setup. Verified help, export, sharing, and settings confirmation drawers, both themes, and unchanged desktop note menu placement.
+- [x] Practical shopping/travel/weekly/meeting templates, encrypted PIN notes with full-screen dialer, large mobile tile action sheet, soft-gold locked outlines, readable solid dialogs, and obsolete desktop spacing removal. Verified mobile and desktop creation, locking, wrong PIN rejection, encrypted saves across reload, lock removal, deletion without PIN, and five regression tests.
 - [x] Uploaded blue pencil-holding mascot now covers every in-app/AI reference, versioned dark installed app/PWA icons, favicon, social card, and deployed email branding; cleaned transparency, verified live asset, desktop/mobile landing and signed-in Arc chat, and moved the mobile Arc button clear of bottom navigation.
 - [x] Investigated reported stall: database healthy, fresh signed-in home responsive, no runtime errors; measured first Arc content at 2.2s and inline edit at 1.6s. User confirmed recovery; original transient stall was not reproduced, no speculative code change made.
 - [x] Create menu blur animates out on dismissal and before new-note navigation; page arrivals fade in without moving fixed tools. Verified intermediate blur reduction, live new-note opening, desktop/mobile reduced motion, and successful build.
