@@ -558,7 +558,9 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
           onClick={() => setIsOpen(true)}
           className={cn(
             "fixed right-5 z-[60] group",
-            isNotePage ? "bottom-5" : "bottom-24 md:bottom-5"
+            // Mobile: sit in the same band as the bottom nav buttons (nav pads 20px + 48px buttons,
+            // so their centres are 44px up; this box is 80px tall and the art is centred in it).
+            isNotePage ? "bottom-5" : "bottom-1 md:bottom-5"
           )}
           aria-label="Chat with Arc"
         >
