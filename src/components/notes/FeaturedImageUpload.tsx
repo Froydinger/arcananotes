@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
+import { NOTE_IMAGE_LINK_SECONDS } from '@/lib/noteImageUrls';
 import { Button } from '@/components/ui/button';
 import { ImagePlus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -155,7 +156,7 @@ export function FeaturedImageUpload({ noteId, onImageSet, hasImage }: FeaturedIm
       // Create signed URL (valid for 1 year) since bucket is private
       const { data: signedUrlData, error: signedUrlError } = await supabase.storage
         .from('note-images')
-        .createSignedUrl(fileName, 60 * 60 * 24 * 365); // 1 year expiry
+        .createSignedUrl(fileName, NOTE_IMAGE_LINK_SECONDS); // short-lived; refreshed on load
 
       if (signedUrlError || !signedUrlData?.signedUrl) {
         toast.error("URL generation failed", { description: "Could not generate image URL." });

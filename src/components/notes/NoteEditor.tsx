@@ -1,3 +1,4 @@
+import { NOTE_IMAGE_LINK_SECONDS } from '@/lib/noteImageUrls';
 
 import React, { useState, useEffect, useRef, useCallback, Component, ErrorInfo, ReactNode } from 'react';
 import { useNotes, Note } from '@/contexts/NoteContext';
@@ -1050,7 +1051,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
 
       const { data: signedUrlData, error: signedUrlError } = await supabase.storage
         .from('note-images')
-        .createSignedUrl(filePath, 60 * 60 * 24 * 365);
+        .createSignedUrl(filePath, NOTE_IMAGE_LINK_SECONDS);
       if (signedUrlError || !signedUrlData?.signedUrl) {
         toast.error('Could not generate image URL');
         return;

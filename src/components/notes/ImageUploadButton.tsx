@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { NOTE_IMAGE_LINK_SECONDS } from '@/lib/noteImageUrls';
 import { ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -107,7 +108,7 @@ export function ImageUploadButton({ onImageInsert }: ImageUploadButtonProps) {
       // Create signed URL (valid for 1 year) since bucket is private
       const { data: signedUrlData, error: signedUrlError } = await supabase.storage
         .from('note-images')
-        .createSignedUrl(filePath, 60 * 60 * 24 * 365); // 1 year expiry
+        .createSignedUrl(filePath, NOTE_IMAGE_LINK_SECONDS); // short-lived; refreshed on load
 
       if (signedUrlError || !signedUrlData?.signedUrl) {
         console.error('Signed URL error:', signedUrlError);

@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { offlineStorage } from '@/lib/offlineStorage';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { sendShareEmail, getOwnerDisplayName } from '@/lib/shareEmails';
+import { refreshNoteImageUrls } from '@/lib/noteImageUrls';
 
 import type { NoteWithSharing, NoteType } from '@/types/sharing';
 
@@ -488,7 +489,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userPermission: share.permission as 'read' | 'write',
       }));
 
-      const allNotes = [...formattedOwnedNotes, ...formattedSharedNotes].sort((a, b) => 
+      const allNotes = (await refreshNoteImageUrls([...formattedOwnedNotes, ...formattedSharedNotes])).sort((a, b) => 
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
       );
 
@@ -802,6 +803,12 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } catch (e) { console.error('image path scan failed', e); }
 
+        // Notify recipients before deleting: the server checks the share still exists
+        await Promise.all(sharedRecipients.map(email => sendShareEmail('shared-note-deleted', email, {
+          ownerName: getOwnerDisplayName(user),
+          noteTitle: noteToDelete.title || 'a note',
+        }, `note-deleted-${id}-${email}`, id)));
+
         // Permanently delete owned notes
         const { data, error } = await supabase.rpc('permanently_delete_note', {
           note_id_param: id
@@ -824,12 +831,7 @@ export const NoteProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } else {
           // Notify everyone the note was shared with
-          for (const email of sharedRecipients) {
-            sendShareEmail('shared-note-deleted', email, {
-              ownerName: getOwnerDisplayName(user),
-              noteTitle: noteToDelete.title || 'a note',
-            }, `note-deleted-${id}-${email}`);
-          }
+          // Recipients were notified before deletion
         }
       } else {
         console.error('User does not have permission to delete this note');

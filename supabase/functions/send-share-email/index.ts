@@ -26,15 +26,33 @@ Deno.serve(async (req) => {
   const templateName = String(body?.templateName || '')
   const recipientEmail = String(body?.recipientEmail || '').trim()
   const idempotencyKey = String(body?.idempotencyKey || crypto.randomUUID()).slice(0, 200)
+  const noteId = String(body?.noteId || '')
   const rawData = body?.templateData && typeof body.templateData === 'object' ? body.templateData : {}
   if (!ALLOWED.has(templateName)) return json({ error: 'Unknown template' }, 400)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || recipientEmail.length > 255) {
     return json({ error: 'Invalid recipient' }, 400)
   }
-  const templateData: Record<string, string> = {}
-  for (const [k, v] of Object.entries(rawData)) {
-    if (typeof v === 'string') templateData[k] = v.slice(0, 500)
+  if (!/^[0-9a-f-]{36}$/i.test(noteId)) return json({ error: 'Invalid note' }, 400)
+
+  // Only the note's owner may email, and only someone the note is shared with.
+  const { data: note } = await supabase.from('notes').select('id, title, user_id').eq('id', noteId).maybeSingle()
+  if (!note || note.user_id !== user.id) return json({ error: 'Forbidden' }, 403)
+  const { data: share } = await supabase.from('shared_notes').select('permission')
+    .eq('note_id', noteId).eq('owner_id', user.id).ilike('shared_with_email', recipientEmail).maybeSingle()
+  if (!share) return json({ error: 'Recipient is not shared on this note' }, 403)
+
+  // Note details come from the server, not the caller.
+  const meta = user.user_metadata || {}
+  const origin = 'https://arcnotes.pro'
+  const templateData: Record<string, string> = {
+    ownerName: String(meta.full_name || meta.name || meta.username || user.email || 'Someone').slice(0, 200),
+    noteTitle: String(note.title || 'a note').slice(0, 300),
+    permission: share.permission,
+    noteUrl: `${origin}/note/${noteId}`,
+    signupUrl: origin,
+    recipient: recipientEmail,
   }
+  void rawData
 
   const log = async (status: string, error_message?: string) => {
     const { error } = await supabase.from('email_send_log').insert({

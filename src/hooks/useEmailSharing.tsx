@@ -93,6 +93,7 @@ export function useEmailSharing(noteId?: string) {
             recipient: trimmedEmail,
           },
           `note-shared-${noteId}-${trimmedEmail}`,
+            noteId,
         );
       } catch (e) { console.error(e); }
 
@@ -148,6 +149,14 @@ export function useEmailSharing(noteId?: string) {
         .eq('id', shareId)
         .single();
 
+      // Send before deleting: the server checks the share still exists
+      if (shareRow?.shared_with_email) {
+        await sendShareEmail('note-access-revoked', shareRow.shared_with_email, {
+          ownerName: getOwnerDisplayName(user),
+          noteTitle: (shareRow as any).notes?.title || 'a note',
+        }, `note-revoked-${shareId}`, shareRow.note_id);
+      }
+
       const { error } = await supabase
         .from('shared_notes')
         .delete()
@@ -156,12 +165,6 @@ export function useEmailSharing(noteId?: string) {
 
       if (error) throw error;
 
-      if (shareRow?.shared_with_email) {
-        sendShareEmail('note-access-revoked', shareRow.shared_with_email, {
-          ownerName: getOwnerDisplayName(user),
-          noteTitle: (shareRow as any).notes?.title || 'a note',
-        }, `note-revoked-${shareId}`);
-      }
 
       // Update local state
       setShares(prev => prev.filter(share => share.id !== shareId));

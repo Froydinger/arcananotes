@@ -9,6 +9,7 @@ export async function sendShareEmail(
   recipientEmail: string,
   templateData: Record<string, string | undefined>,
   idempotencyKey: string,
+  noteId: string,
 ) {
   try {
     if (!recipientEmail || !recipientEmail.includes('@')) return;
@@ -16,6 +17,7 @@ export async function sendShareEmail(
       body: {
         templateName,
         recipientEmail,
+        noteId,
         idempotencyKey,
         templateData,
       },
