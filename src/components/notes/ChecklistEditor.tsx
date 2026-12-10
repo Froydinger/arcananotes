@@ -9,26 +9,40 @@ import { cn } from '@/lib/utils';
 import { useTitleFont, useBodyFont } from '@/hooks/useTitleFont';
 import { useNotes } from '@/contexts/NoteContext';
 import { FeaturedImage } from './FeaturedImage';
+import type { PrivateNote } from '@/lib/noteEncryption';
 
 interface ChecklistEditorProps {
   note: Note;
+  privateItems?: PrivateNote["items"];
+  onPrivateChange?: (patch: Partial<PrivateNote>) => void;
+  privateBusy?: boolean;
 }
 
-export default function ChecklistEditor({ note }: ChecklistEditorProps) {
+export default function ChecklistEditor({ note, privateItems, onPrivateChange, privateBusy }: ChecklistEditorProps) {
   const titleFont = useTitleFont();
   const bodyFont = useBodyFont();
   const { updateNote } = useNotes();
   const [title, setTitle] = useState(note.title);
   const [description, setDescription] = useState(note.content || '');
-  const [items, setItems] = useState<ChecklistItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<ChecklistItem[]>(() => (privateItems ?? []).map((item, i) => ({
+    ...item, id: String(i), note_id: note.id, position: i, created_at: '', updated_at: '',
+  })));
+  const itemsRef = useRef(items);
+  const nextId = useRef(items.length);
+  const changePrivateItems = (next: ChecklistItem[]) => {
+    itemsRef.current = next;
+    setItems(next);
+    onPrivateChange?.({ items: next.map(({ content, completed }) => ({ content, completed })) });
+  };
+  const [loading, setLoading] = useState(!note.encrypted_payload && !onPrivateChange);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const newItemInputRef = useRef<HTMLInputElement>(null);
   const titleSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const descriptionSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
-  const isReadOnly = note.isSharedWithUser && note.userPermission === 'read';
+  const isPrivate = !!note.encrypted_payload || !!onPrivateChange;
+  const isReadOnly = !!privateBusy || (isPrivate && !onPrivateChange) || (note.isSharedWithUser && note.userPermission === 'read');
 
   // Auto-resize title textarea
   useEffect(() => {
@@ -54,6 +68,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
 
   // Load checklist items
   useEffect(() => {
+    if (isPrivate) return;
     // Use requestIdleCallback for initial load to not block main thread
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(() => loadItems());
@@ -87,7 +102,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
         supabase.removeChannel(channel);
       }
     };
-  }, [note.id]);
+  }, [note.id, isPrivate]);
 
   const loadItems = async () => {
     const { data, error } = await supabase
@@ -105,6 +120,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
   const handleTitleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newTitle = e.target.value;
     setTitle(newTitle);
+    if (isPrivate) { onPrivateChange?.({ title: newTitle }); return; }
     
     if (titleSaveTimeoutRef.current) {
       clearTimeout(titleSaveTimeoutRef.current);
@@ -118,6 +134,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newDescription = e.target.value;
     setDescription(newDescription);
+    if (isPrivate) { onPrivateChange?.({ content: newDescription }); return; }
 
     if (descriptionSaveTimeoutRef.current) {
       clearTimeout(descriptionSaveTimeoutRef.current);
@@ -131,7 +148,12 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
   const addItem = async (content: string = '') => {
     if (isReadOnly) return;
     
-    const newPosition = items.length > 0 ? Math.max(...items.map(i => i.position)) + 1 : 0;
+    const all = isPrivate ? itemsRef.current : items;
+    const newPosition = all.length > 0 ? Math.max(...all.map(i => i.position)) + 1 : 0;
+    if (isPrivate) {
+      changePrivateItems([...all, { id: String(nextId.current++), note_id: note.id, content, completed: false, position: newPosition, created_at: '', updated_at: '' }]);
+      return;
+    }
     
     const { data, error } = await supabase
       .from('checklist_items')
@@ -152,6 +174,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
   const updateItem = async (id: string, updates: Partial<ChecklistItem>) => {
     if (isReadOnly) return;
     
+    if (isPrivate) { changePrivateItems(itemsRef.current.map(item => item.id === id ? { ...item, ...updates } : item)); return; }
     // Optimistic update
     setItems(prev => prev.map(item => 
       item.id === id ? { ...item, ...updates } : item
@@ -171,6 +194,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
   const deleteItem = async (id: string) => {
     if (isReadOnly) return;
     
+    if (isPrivate) { changePrivateItems(itemsRef.current.filter(item => item.id !== id)); return; }
     // Optimistic delete
     setItems(prev => prev.filter(item => item.id !== id));
 
@@ -228,7 +252,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
       />
 
       {/* Featured Image */}
-      {note.featured_image && (
+      {!isPrivate && note.featured_image && (
         <FeaturedImage
           imageUrl={note.featured_image}
           alt={note.title}
@@ -281,6 +305,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
                 key={item.id}
                 item={item}
                 isReadOnly={isReadOnly}
+                immediate={isPrivate}
                 onToggle={() => updateItem(item.id, { completed: !item.completed })}
                 onContentChange={(content) => updateItem(item.id, { content })}
                 onDelete={() => deleteItem(item.id)}
@@ -312,6 +337,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
                     key={item.id}
                     item={item}
                     isReadOnly={isReadOnly}
+                    immediate={isPrivate}
                     onToggle={() => updateItem(item.id, { completed: !item.completed })}
                     onContentChange={(content) => updateItem(item.id, { content })}
                     onDelete={() => deleteItem(item.id)}
@@ -329,6 +355,7 @@ export default function ChecklistEditor({ note }: ChecklistEditorProps) {
 
 interface ChecklistItemRowProps {
   item: ChecklistItem;
+  immediate?: boolean;
   isReadOnly: boolean;
   onToggle: () => void;
   onContentChange: (content: string) => void;
@@ -337,7 +364,8 @@ interface ChecklistItemRowProps {
 }
 
 function ChecklistItemRow({ 
-  item, 
+  item,
+  immediate,
   isReadOnly, 
   onToggle, 
   onContentChange, 
@@ -363,6 +391,7 @@ function ChecklistItemRow({
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newContent = e.target.value;
     setLocalContent(newContent);
+    if (immediate) { onContentChange(newContent); return; }
     
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);

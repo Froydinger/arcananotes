@@ -36,6 +36,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import { handleNoteKeyboard } from "@/lib/viewport";
 import { EncryptedNoteEditor } from "@/components/notes/EncryptedNoteEditor";
+import { noteButtonClass, noteHeaderClass } from "@/components/notes/noteChrome";
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 
 
@@ -98,6 +99,7 @@ const NotePage = () => {
 
   // Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z drive the same history as the header buttons
   useEffect(() => {
+    if (note?.encrypted_payload) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
       e.preventDefault();
@@ -106,7 +108,7 @@ const NotePage = () => {
     };
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, note?.encrypted_payload]);
 
   useEffect(() => {
     if (note) {
@@ -231,7 +233,7 @@ const NotePage = () => {
       <header
         ref={headerRef}
         data-note-header
-        className="sticky top-0 z-[100] p-4 pwa-safe-top pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto [&_[data-radix-dropdown-menu-trigger]]:pointer-events-auto"
+        className={noteHeaderClass}
         style={{ position: "sticky", top: 0, zIndex: 100 }}
       >
         <div className="flex items-center justify-between">
@@ -240,7 +242,7 @@ const NotePage = () => {
               variant="ghost"
               size="sm"
               onClick={() => navigate("/home")}
-              className="h-10 w-10 p-0 bg-background/60 backdrop-blur-md border border-border/30 rounded-full hover:bg-accent/15 hover:text-accent hover:border-accent/40 transition-all duration-200 shadow-sm glass-shimmer"
+              className={noteButtonClass}
               title="Back to notes"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -339,7 +341,7 @@ const NotePage = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowShareManager(true)}
-                className="h-10 w-10 p-0 bg-background/60 backdrop-blur-md border border-border/30 rounded-full hover:bg-accent/15 hover:text-accent hover:border-accent/40 transition-all duration-200 shadow-sm glass-shimmer"
+                className={noteButtonClass}
                 title={note.isOwnedByUser ? "Share note" : "Manage sharing"}
               >
                 <Users className="h-5 w-5" />

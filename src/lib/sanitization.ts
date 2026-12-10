@@ -93,3 +93,11 @@ export function sanitizeForDisplay(content: string): string {
   
   return DOMPurify.sanitize(content, SANITIZE_CONFIG);
 }
+// Decrypted PIN notes are text-only. Never mount markup that can load remote media.
+export function sanitizePrivateNoteContent(content: string): string {
+  return DOMPurify.sanitize(content, {
+    ...SANITIZE_CONFIG,
+    FORBID_TAGS: [...SANITIZE_CONFIG.FORBID_TAGS, 'img', 'video', 'audio', 'iframe', 'source'],
+    ALLOWED_ATTR: [],
+  });
+}

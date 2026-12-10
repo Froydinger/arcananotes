@@ -1,0 +1,2 @@
+export const noteHeaderClass = 'sticky top-0 z-[100] p-4 pwa-safe-top pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto [&_[data-radix-dropdown-menu-trigger]]:pointer-events-auto';
+export const noteButtonClass = 'h-10 w-10 p-0 bg-background/60 backdrop-blur-md border border-border/30 rounded-full hover:bg-accent/15 hover:text-accent hover:border-accent/40 transition-all duration-200 shadow-sm glass-shimmer';

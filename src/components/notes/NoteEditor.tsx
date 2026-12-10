@@ -5,7 +5,7 @@ import { useNotes, Note } from '@/contexts/NoteContext';
 import DOMPurify from 'dompurify';
 import { ImageUploadButton } from './ImageUploadButton';
 import { FeaturedImage } from './FeaturedImage';
-import { sanitizeContent, sanitizeForDisplay, sanitizeImageUrl, isValidImageUrl } from "@/lib/sanitization";
+import { sanitizeContent, sanitizeForDisplay, sanitizePrivateNoteContent, sanitizeImageUrl, isValidImageUrl } from "@/lib/sanitization";
 import { FloatingFormatBar, FormatType } from './FloatingFormatBar';
 import { ImageGenerateModal } from './ImageGenerateModal';
 import { usePageLeave } from '@/hooks/usePageLeave';
@@ -88,11 +88,14 @@ interface NoteEditorProps {
   onNoteSaved?: (title: string, content: string) => void;
   onAIContentReplace?: (replacementFunction: (newContent: string, isSelectionReplacement: boolean) => void) => void;
   aiEnabled?: boolean;
+  // Private edits leave this editor only through the encrypted session adapter.
+  onPrivateChange?: (patch: { title?: string; content?: string }) => void;
+  privateBusy?: boolean;
 }
 
 type ArcSelection = { text: string; noteTitle: string; noteContext: string };
 
-export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEnabled = true }: NoteEditorProps) {
+export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEnabled = true, onPrivateChange, privateBusy }: NoteEditorProps) {
   const titleFont = useTitleFont();
   const bodyFont = useBodyFont();
   const { isSubscribed } = useSubscription();
@@ -133,7 +136,8 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
   const titleSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
 
-  const isReadOnly = note.isSharedWithUser && note.userPermission === 'read';
+  const isPrivate = !!note.encrypted_payload || !!onPrivateChange;
+  const isReadOnly = !!privateBusy || (isPrivate && !onPrivateChange) || (note.isSharedWithUser && note.userPermission === 'read');
 
   // Apply iOS zoom prevention on mount
   useEffect(() => {
@@ -156,6 +160,8 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
 
   // Update title and content when note changes (force update for undo/redo)
   useEffect(() => {
+    // The private controller owns the current draft, never shared note state.
+    if (isPrivate) return;
     // Always update title unless it's currently focused
     const titleHasFocus = document.activeElement === titleRef.current;
     if (!titleHasFocus && note.title !== title) {
@@ -175,11 +181,15 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
       setEditorContent(contentRef.current, sanitizedContent);
       contentRef.current?.dispatchEvent(new Event('input', { bubbles: true }));
     }
-  }, [note.id, note.title, note.content, note.featured_image, title]);
+  }, [note.id, note.title, note.content, note.featured_image, title, isPrivate]);
+
+  useEffect(() => {
+    if (isPrivate && contentRef.current) contentRef.current.innerHTML = sanitizePrivateNoteContent(note.content);
+  }, [isPrivate, note.id, note.content]);
 
   // Send notifications after 5 minutes of inactivity
   const sendInactivityNotification = useCallback(async () => {
-    if (!note.isSharedWithUser && (!note.shares || note.shares.length === 0)) {
+    if (isPrivate || (!note.isSharedWithUser && (!note.shares || note.shares.length === 0))) {
       return; // No one to notify
     }
 
@@ -207,10 +217,11 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
     } catch (error) {
       console.error('Failed to send inactivity notification:', error);
     }
-  }, [note.id, note.isSharedWithUser, note.shares, title]);
+  }, [note.id, note.isSharedWithUser, note.shares, title, isPrivate]);
 
   // Handle page leave - save with notification
   const handlePageLeave = useCallback(() => {
+    if (isPrivate) return;
     const content = getEditorContent(contentRef.current);
     if (content) {
       const sanitizedContent = sanitizeContent(content);
@@ -224,7 +235,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
       clearTimeout(inactivityTimerRef.current);
       sendInactivityNotification();
     }
-  }, [note.id, lastSavedContent, updateNote, sendInactivityNotification]);
+  }, [note.id, lastSavedContent, updateNote, sendInactivityNotification, isPrivate]);
 
   usePageLeave({ onPageLeave: handlePageLeave });
 
@@ -236,6 +247,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
     const handleContentChange = (e?: Event) => {
       const content = getEditorContent(contentRef.current);
       if (!content && content !== '') return;
+      if (isPrivate) { onPrivateChange?.({ content: sanitizePrivateNoteContent(content) }); return; }
 
       // Clear any existing inactivity timer
       if (inactivityTimerRef.current) {
@@ -284,7 +296,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
         currentRef.removeEventListener('input', handleContentChange);
       }
     };
-  }, [note.id, updateNote, lastSavedContent, onNoteSaved, sendInactivityNotification, title]);
+  }, [note.id, updateNote, lastSavedContent, onNoteSaved, sendInactivityNotification, title, isPrivate, onPrivateChange]);
 
   // Handle AI content replacement - both selection and full content
   const replaceContentFromAI = useCallback((newContent: string, isSelectionReplacement: boolean = false) => {
@@ -351,6 +363,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
 
   // Handle image insertion at cursor position with validation
   const insertImageAtCursor = (imageUrl: string) => {
+    if (isPrivate) return;
     if (!contentRef.current) return;
 
     try {
@@ -443,7 +456,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
     if (htmlData) {
       // Create a temporary div to parse HTML
       const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = htmlData;
+      tempDiv.innerHTML = isPrivate ? sanitizePrivateNoteContent(htmlData) : htmlData;
 
       // Clean up the content and process it properly - preserving whitespace and blank lines
       const processElement = (element: Element): DocumentFragment => {
@@ -1005,6 +1018,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (isPrivate) return;
     const file = event.target.files?.[0];
     if (!file) return;
     if (imageInputRef.current) imageInputRef.current.value = '';
@@ -1072,6 +1086,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
   const [imageGenInitialPrompt, setImageGenInitialPrompt] = useState("");
 
   const handleGenerateImage = async () => {
+    if (isPrivate) return;
     const selection = window.getSelection();
     const selectedText = selection?.toString()?.trim();
 
@@ -1097,6 +1112,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
             if (isReadOnly) return;
             const newTitle = e.target.value;
             setTitle(newTitle);
+            if (isPrivate) { onPrivateChange?.({ title: newTitle }); return; }
             
             // Clear any existing save timeout
             if (titleSaveTimeoutRef.current) {
@@ -1137,7 +1153,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
           aria-label="Note title"
         />
         
-        {note.featured_image && (
+        {!isPrivate && note.featured_image && (
           <FeaturedImage 
             imageUrl={note.featured_image} 
             alt={note.title}
@@ -1153,6 +1169,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
             data-placeholder={isReadOnly ? "This note is read-only" : "Just start typing…"}
             aria-label="Note content"
             onPaste={isReadOnly ? undefined : handlePaste}
+            onDrop={isPrivate ? (e) => e.preventDefault() : undefined}
             onKeyDown={isReadOnly ? undefined : (e) => {
               // Handle Cmd/Ctrl+B for bold
               if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
@@ -1185,9 +1202,10 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
 
               // Navigate slash menu with arrow keys
               if (showSlashMenu) {
-                const menuItems = isSubscribed
-                  ? ['h1', 'p', 'image', 'generate'] as const
-                  : ['h1', 'p', 'image'] as const;
+                const menuItems = isPrivate
+                  ? ['h1', 'p', 'quote'] as const
+                  : isSubscribed ? ['h1', 'p', 'quote', 'image', 'generate'] as const
+                    : ['h1', 'p', 'quote', 'image'] as const;
                 if (e.key === 'ArrowDown') {
                   e.preventDefault();
                   setSlashMenuIndex((i) => (i + 1) % menuItems.length);
@@ -1221,10 +1239,10 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
                 visible={showFloatingBar || !!arcSelection}
                 onFormat={handleFormat}
                 editorRef={contentRef}
-                onGenerateImage={handleGenerateImage}
-                isSubscribed={isSubscribed}
+                onGenerateImage={isPrivate ? undefined : handleGenerateImage}
+                isSubscribed={!isPrivate && isSubscribed}
                 arcSelection={arcSelection}
-                onOpenArc={aiEnabled ? openArcInlineEditor : undefined}
+                onOpenArc={!isPrivate && aiEnabled ? openArcInlineEditor : undefined}
                 onReplaceArc={replaceArcSelection}
                 onCloseArc={closeArcInlineEditor}
               />
@@ -1251,7 +1269,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
                       { key: 'quote', label: 'Pull quote', icon: '"', desc: 'Standout quote block' },
                       { key: 'image', label: 'Image', icon: '🖼', desc: 'Upload an image' },
                       { key: 'generate', label: 'Generate Image', icon: '🖌', desc: 'AI image from text' },
-                    ].map((item, i) => (
+                    ].filter(item => !isPrivate || (item.key !== 'image' && item.key !== 'generate')).map((item, i) => (
                       <button
                         key={item.key}
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm transition-colors ${
@@ -1286,7 +1304,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
                 </div>
               )}
 
-              <input
+              {!isPrivate && <><input
                 ref={imageInputRef}
                 type="file"
                 accept="image/*"
@@ -1299,7 +1317,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
                 onClose={() => { setShowImageGenModal(false); setImageGenInitialPrompt(""); }}
                 onImageGenerated={(url) => insertImageAtCursor(url)}
                 initialPrompt={imageGenInitialPrompt}
-              />
+              /></>}
             </>
           )}
         </div>
