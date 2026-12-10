@@ -225,7 +225,15 @@ describe('the regular editor behind the PIN gate', () => {
     fireEvent.change(title, { target: { value: 'New private title' } });
     const trigger = screen.getByRole('button', { name: 'Open note navigation' });
     fireEvent.click(trigger);
-    expect(screen.getByRole('dialog', { name: 'Note navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Note navigation' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Note navigation' })).not.toBeInTheDocument();
+    const close = screen.getByRole('button', { name: 'Close note navigation' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(screen.queryByRole('navigation', { name: 'Note navigation' })).not.toBeInTheDocument();
+    const reopened = screen.getByRole('button', { name: 'Open note navigation' });
+    expect(reopened).toHaveFocus();
+    fireEvent.click(reopened);
     expect(screen.getByTestId('route')).toHaveTextContent('/note/');
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     await waitFor(() => expect(screen.getByTestId('route')).toHaveTextContent('/settings'));

@@ -1545,14 +1545,25 @@ html[data-title-font="mono"] .note-editor h6 {
 .arc-faded-header::before {
   pointer-events: none;
   background: linear-gradient(var(--arc-chrome-fade-direction, to top),
-    hsl(var(--background) / 0.88), hsl(var(--background) / 0.55) 47%, transparent);
+    hsl(var(--arc-chrome-fade-tone, var(--background)) / var(--arc-chrome-fallback-edge, 0.88)),
+    hsl(var(--arc-chrome-fade-tone, var(--background)) / var(--arc-chrome-fallback-mid, 0.55)) 47%, transparent);
+}
+
+.dark .arc-mobile-dock-scrim,
+.dark .arc-faded-header::before {
+  --arc-chrome-fade-tone: 240 14% 3%;
+  --arc-chrome-fallback-edge: 0.94;
+  --arc-chrome-fallback-mid: 0.64;
+  --arc-chrome-blur-edge: 0.90;
+  --arc-chrome-blur-mid: 0.54;
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and ((mask-image: linear-gradient(black, transparent)) or (-webkit-mask-image: linear-gradient(black, transparent))) {
   .arc-mobile-dock-scrim,
   .arc-faded-header::before {
     background: linear-gradient(var(--arc-chrome-fade-direction, to top),
-      hsl(var(--background) / 0.76), hsl(var(--background) / 0.38));
+      hsl(var(--arc-chrome-fade-tone, var(--background)) / var(--arc-chrome-blur-edge, 0.76)),
+      hsl(var(--arc-chrome-fade-tone, var(--background)) / var(--arc-chrome-blur-mid, 0.38)));
     -webkit-backdrop-filter: blur(16px) saturate(110%);
     backdrop-filter: blur(16px) saturate(110%);
     -webkit-mask-image: linear-gradient(var(--arc-chrome-fade-direction, to top),
