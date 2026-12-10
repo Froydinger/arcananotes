@@ -1,7 +1,7 @@
 import { FaceGrinning } from '@/components/notes/arcFaceIcons';
 import { useState, useEffect } from "react";
 import { PenLine, CheckSquare, Shield, Smartphone, ArrowRight, Check, Menu, X } from "lucide-react";
-import arcNotesLogo from "@/assets/arc-notes-logo.png.asset.json";
+import { ArchieAvatar } from "@/components/notes/ArchieAvatar";
 import { Button } from "@/components/ui/button";
 import { LoginDialog } from "@/components/auth/LoginDialog";
 import FakeNoteEditor from "@/components/landing/FakeNoteEditor";
@@ -55,7 +55,7 @@ export default function LanderPage() {
       >
         <div className="flex items-center justify-between px-4 py-3 md:px-8 max-w-7xl mx-auto">
           <div className="flex items-center gap-2">
-            <img src={arcNotesLogo.url} alt="Arc Notes" width={1024} height={1024} className="h-6 w-6" />
+            <ArchieAvatar className="h-6 w-6" />
             <span className="font-display text-lg text-foreground tracking-tight">Arc Notes</span>
           </div>
           <div className="flex items-center gap-4">
@@ -84,7 +84,7 @@ export default function LanderPage() {
       {/* Top Navigation */}
       <nav className="relative z-50 flex items-center justify-between px-4 py-4 md:px-8 max-w-7xl mx-auto pwa-safe-top">
         <div className="flex items-center gap-2.5">
-          <img src={arcNotesLogo.url} alt="Arc Notes" width={1024} height={1024} className="h-8 w-8" />
+          <ArchieAvatar className="h-8 w-8" />
           <span className="font-display text-xl text-foreground tracking-tight">
             Arc Notes<span className="text-xs text-muted-foreground ml-0.5 -mt-1 align-super">™</span>
           </span>
@@ -144,15 +144,7 @@ export default function LanderPage() {
       <main className="relative z-10 pt-4 pb-20 px-6 max-w-7xl mx-auto flex flex-col items-center">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="mb-8 flex justify-center">
-            <div className="relative">
-              <img
-                src={arcNotesLogo.url}
-                alt="Arc Notes"
-                width={1024}
-                height={1024}
-                className="w-24 h-24 md:w-32 md:h-32 object-contain"
-              />
-            </div>
+            <ArchieAvatar className="h-20 w-20 shadow-glow-sm md:h-24 md:w-24" />
           </div>
 
           <h1 className="font-display text-5xl md:text-7xl text-foreground tracking-tight mb-6 leading-tight">
@@ -167,7 +159,7 @@ export default function LanderPage() {
               onClick={() => setShowLoginDialog(true)}
               className="w-full h-14 rounded-full bg-accent/15 border-2 border-accent text-accent hover:bg-accent/25 font-sans text-lg gap-3 transition-all hover:scale-105 shadow-glow-sm"
             >
-              <img src={arcNotesLogo.url} alt="" width={1024} height={1024} className="h-5 w-5" />
+              <FaceGrinning aria-hidden="true" className="h-5 w-5 shrink-0" />
               Start Writing — It's Free
             </Button>
             <span className="text-xs text-muted-foreground/60">Free to use forever</span>
@@ -278,7 +270,7 @@ export default function LanderPage() {
               onClick={() => setShowLoginDialog(true)}
               className="w-full h-12 rounded-full bg-accent/15 border-2 border-accent text-accent hover:bg-accent/25 font-sans text-base gap-2 transition-all hover:scale-105 shadow-glow-sm"
             >
-              <img src={arcNotesLogo.url} alt="" width={1024} height={1024} className="h-4 w-4" />
+              <FaceGrinning aria-hidden="true" className="h-4 w-4 shrink-0" />
               Get Started Free
             </Button>
           </div>
@@ -306,7 +298,7 @@ export default function LanderPage() {
       {/* Footer */}
       <footer className="relative z-10 py-12 px-6 border-t border-border/40 text-center space-y-4">
         <div className="flex items-center justify-center gap-2 mb-2">
-          <img src={arcNotesLogo.url} alt="Arc Notes" width={1024} height={1024} className="h-5 w-5 opacity-60" />
+          <ArchieAvatar className="h-5 w-5 opacity-70" />
           <span className="font-display text-foreground/60">
             Arc Notes<span className="text-xs text-muted-foreground/40 ml-0.5 align-super">™</span>
           </span>
