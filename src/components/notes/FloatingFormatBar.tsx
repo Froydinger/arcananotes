@@ -413,8 +413,8 @@ export const FloatingFormatBar: React.FC<FloatingFormatBarProps> = ({
             className="h-9 w-9 p-0 rounded-full"
             onMouseDown={(e) => { e.preventDefault(); onOpenArc(); }}
             onClick={(e) => { if (e.detail === 0) onOpenArc(); }}
-            title="Edit with Arc"
-            aria-label="Edit with Arc"
+            title="Edit with Archie"
+            aria-label="Edit with Archie"
           >
             <FaceSlightlySmilingPlus aria-hidden="true" className="h-5 w-5" />
           </Button>

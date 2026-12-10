@@ -118,12 +118,12 @@ describe('the regular editor behind the PIN gate', () => {
       content: '<p>Revised synthetic content</p> ![no](https://example.net/reply.png)',
     }), { headers: { 'Content-Type': 'application/json' } }));
     mount();
-    expect(screen.queryByRole('button', { name: 'Chat with Arc' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chat with Archie' })).not.toBeInTheDocument();
     open(pin);
     const editor = await screen.findByLabelText('Note content');
     editor.innerHTML = '<p>Uncommitted draft text</p>';
     fireEvent.input(editor);
-    const launcher = screen.getByRole('button', { name: 'Chat with Arc' });
+    const launcher = screen.getByRole('button', { name: 'Chat with Archie' });
     expect(launcher.querySelector('.lucide-face-slightly-smiling')).toBeInTheDocument();
     expect(launcher.querySelector('img')).not.toBeInTheDocument();
     fireEvent.click(launcher);
@@ -148,7 +148,7 @@ describe('the regular editor behind the PIN gate', () => {
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
     expect(screen.queryByText('Revised synthetic content', { exact: false })).not.toBeInTheDocument();
     open(pin);
-    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Arc' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Archie' }));
     expect(screen.queryByRole('button', { name: 'Apply to Note' })).not.toBeInTheDocument();
   });
 
@@ -165,7 +165,7 @@ describe('the regular editor behind the PIN gate', () => {
     selection.removeAllRanges();
     selection.addRange(range);
     fireEvent(document, new Event('selectionchange'));
-    const inlineButton = await screen.findByRole('button', { name: 'Edit with Arc' });
+    const inlineButton = await screen.findByRole('button', { name: 'Edit with Archie' });
     expect(inlineButton.querySelector('.lucide-face-slightly-smiling-plus')).toBeInTheDocument();
     fireEvent.mouseDown(inlineButton);
     expect(fakes.request).not.toHaveBeenCalled();
@@ -191,29 +191,45 @@ describe('the regular editor behind the PIN gate', () => {
     });
     mount();
     open(pin);
-    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Arc' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Archie' }));
     fireEvent.click(screen.getByRole('button', { name: 'Improve Writing' }));
     await waitFor(() => expect(signal?.aborted).toBe(false));
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
     expect(signal?.aborted).toBe(true);
-    expect(screen.queryByPlaceholderText('Message Arc...')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Chat with Arc' })).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Message Archie...')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chat with Archie' })).not.toBeInTheDocument();
+  });
+
+  it('introduces Archie with the grinning icon without sending the locked note', async () => {
+    mount();
+    open(pin);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Archie' }));
+    expect(screen.getByText('AI Helper of Arc Notes')).toBeInTheDocument();
+    expect(document.querySelectorAll('.lucide-face-grinning')).toHaveLength(2);
+    expect(document.querySelector('img[alt="Arc AI"]')).not.toBeInTheDocument();
+    const box = screen.getByPlaceholderText('Message Archie...');
+    fireEvent.change(box, { target: { value: 'What is your name?' } });
+    fireEvent.submit(box.closest('form')!);
+    expect(await screen.findByText('I’m Archie, the AI Helper of Arc Notes.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply to Note' })).not.toBeInTheDocument();
+    expect(fakes.request).not.toHaveBeenCalled();
+    expect(fakes.rpc).not.toHaveBeenCalled();
   });
 
   it('honors the AI preference after unlock', async () => {
     mount('note', false);
     open(pin);
     await screen.findByLabelText('Note content');
-    expect(screen.queryByRole('button', { name: 'Chat with Arc' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chat with Archie' })).not.toBeInTheDocument();
   });
 
   it('can discuss unlocked checklist rows without replacing them', async () => {
     fakes.request.mockResolvedValue(new Response(JSON.stringify({ content: 'Try sorting by urgency.' })));
     mount('checklist');
     open(pin);
-    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Arc' }));
-    const box = screen.getByPlaceholderText('Message Arc...');
+    fireEvent.click(await screen.findByRole('button', { name: 'Chat with Archie' }));
+    const box = screen.getByPlaceholderText('Message Archie...');
     fireEvent.change(box, { target: { value: 'What is on the list?' } });
     fireEvent.submit(box.closest('form')!);
     await waitFor(() => expect(screen.getByText('Try sorting by urgency.')).toBeInTheDocument());

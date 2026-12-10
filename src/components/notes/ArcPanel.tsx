@@ -10,9 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { sanitizeForDisplay, sanitizePrivateNoteContent } from '@/lib/sanitization';
 import { NOTE_TEMPLATES, getNoteTemplate } from '@/lib/noteTemplates';
-import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
+import { ArchieAvatar } from './ArchieAvatar';
 import { FaceSlightlySmiling } from './arcFaceIcons';
-import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
 import { parseArcEdits, applySurgicalEdit, applySurgicalEdits, type ArcEdit } from '@/lib/surgicalEdit';
 
 interface ArcPanelProps {
@@ -27,7 +26,7 @@ interface ArcPanelProps {
   onCreateChecklist?: (title: string, items: { content: string; completed: boolean }[]) => void;
 }
 
-type Message = { role: 'user' | 'assistant'; content: string };
+type Message = { role: 'user' | 'assistant'; content: string; kind?: 'identity' };
 
 type Conversation = {
   id: string;
@@ -198,9 +197,16 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
 
   const streamChat = async (userMessage: string, includeContext = true) => {
     if (request.current) return;
+    const userMsg: Message = { role: 'user', content: userMessage };
+    if (/^(who are you|what(?:'s| is) your name|what should i call you)[?!.*]*$/i.test(userMessage.trim().replace(/’/g, "'"))) {
+      const intro: Message = { role: 'assistant', content: 'I’m Archie, the AI Helper of Arc Notes.', kind: 'identity' };
+      const conversation = [...messages, userMsg, intro];
+      setMessages(conversation);
+      void saveConversation(conversation, activeConvoId).then(loadConversations).catch(() => {});
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
-    const userMsg: Message = { role: 'user', content: userMessage };
 
     let contextMessage = userMessage;
     if (includeContext && hasContext) {
@@ -218,7 +224,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
       const { data: { session } } = await supabase.auth.getSession();
       if (controller.signal.aborted) return;
       if (!session?.access_token) {
-        toast.error('Please sign in to use Arc AI.');
+        toast.error('Please sign in to use Archie.');
         setIsLoading(false);
         return;
       }
@@ -244,7 +250,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
         const data = await resp.json().catch(() => null);
         if (controller.signal.aborted) return;
         if (data?.limit_reached) {
-          toast.error('Arc is busy. Try again in a moment.', { duration: 5000 });
+          toast.error('Archie is busy. Try again in a moment.', { duration: 5000 });
         } else {
           toast.error('Rate limit reached. Try again in a moment.');
         }
@@ -493,7 +499,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
     if (isChecklistResponse(noteOnly) && onCreateChecklist) {
       const { title, items } = parseChecklist(noteOnly);
       onCreateChecklist(title, items);
-      toast.success('Checklist created from Arc');
+      toast.success('Checklist created from Archie');
       return;
     }
 
@@ -519,7 +525,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
       const htmlWithoutTitle = html.replace(/^<(h[1-3]|p)>[^<]*<\/\1>/, '').trim();
 
       onCreateNote(htmlWithoutTitle || html, title);
-      toast.success('Note created from Arc');
+      toast.success('Note created from Archie');
     }
   };
 
@@ -591,7 +597,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
           type="button"
           onClick={() => setIsOpen(true)}
           className="arc-launcher group fixed right-5 z-[60] grid h-14 w-14 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5"
-          aria-label="Chat with Arc"
+          aria-label="Chat with Archie"
         >
           <span className="grid h-11 w-11 place-items-center rounded-full border border-border/40 bg-background/75 text-foreground shadow-sm backdrop-blur-md transition-colors group-hover:bg-accent/15">
             <FaceSlightlySmiling aria-hidden="true" className="h-5 w-5" />
@@ -622,19 +628,19 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                   </button>
                 ) : (
                   <div className="relative">
-                    <div className="w-12 h-12 flex items-center justify-center">
-                       <img src={isLoading ? arcMascotPencil.url : arcAiLogo.url} alt={isLoading ? "Arc thinking" : "Arc AI"} width={768} height={768} className="h-12 w-12 object-contain" />
+                    <div className="w-10 h-10 flex items-center justify-center">
+                       <ArchieAvatar className="h-10 w-10" thinking={isLoading} />
                     </div>
                     <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-card bg-green-500" />
                   </div>
                 )}
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold tracking-tight text-foreground">
-                    {showHistory ? 'Chat History' : <><span className="font-light">Arc</span> AI</>}
+                    {showHistory ? 'Chat History' : 'Archie'}
                   </span>
                   {!showHistory && (
                     <span className="text-[10px] leading-none text-muted-foreground">
-                      Powered by Terra 6.1
+                      AI Helper of Arc Notes
                     </span>
                   )}
                 </div>
@@ -657,7 +663,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
             </div>
 
             {ephemeral && <p className="px-5 py-2 text-xs text-muted-foreground border-b border-border/30">
-              Sending a request shares the unlocked note text with Arc AI. This chat isn’t saved to history.
+              Sending a request shares the unlocked note text with Archie for AI processing. This chat isn’t saved to history.
             </p>}
             {showHistory ? (
               <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2" style={{ scrollbarWidth: 'thin' }}>
@@ -696,12 +702,12 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3" style={{ scrollbarWidth: 'thin' }}>
                   {messages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-4">
-                      <div className="w-16 h-16 flex items-center justify-center">
-                          <img src={arcAiLogo.url} alt="Arc AI" width={768} height={768} className="h-16 w-16 object-contain" />
+                      <div className="w-14 h-14 flex items-center justify-center">
+                          <ArchieAvatar className="h-14 w-14" />
                       </div>
                       <div>
                         <p className="text-sm font-medium mb-1 text-foreground">
-                          Hey! I'm <span className="text-accent">Arc</span>.
+                          Hey! I’m <span className="text-accent">Archie</span>.
                         </p>
                         <p className="text-xs leading-relaxed text-muted-foreground">
                           Your writing assistant. I'll help you brainstorm, edit, and craft great notes.
@@ -737,8 +743,8 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                     messages.map((msg, i) => (
                       <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                         {msg.role === 'assistant' && (
-                          <div className="w-12 h-12 shrink-0 mr-2 mt-1 flex items-center justify-center">
-                             <img src={arcAiLogo.url} alt="Arc AI" width={768} height={768} className="h-12 w-12 object-contain" />
+                          <div className="w-9 h-9 shrink-0 mr-2 mt-1 flex items-center justify-center">
+                             <ArchieAvatar className="h-9 w-9" />
                           </div>
                         )}
                         <div
@@ -801,7 +807,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                                     </div>
                                   )}
 
-                                  {!hasEdits && !isLoading && msg.content && i === messages.length - 1 && (!ephemeral || onContentReplace) && (
+                                  {!hasEdits && msg.kind !== 'identity' && !isLoading && msg.content && i === messages.length - 1 && (!ephemeral || onContentReplace) && (
                                     <button
                                       onClick={() => applyToNote(msg.content)}
                                       className="mt-2 px-3 py-1 rounded-full text-[10px] font-medium transition-all hover:scale-105 bg-accent/15 border border-accent/25 text-accent"
@@ -821,8 +827,8 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                   )}
                   {isLoading && messages[messages.length - 1]?.role === 'user' && (
                     <div className="flex justify-start">
-                      <div className="w-12 h-12 shrink-0 mr-2 mt-1 flex items-center justify-center">
-                          <img src={arcMascotPencil.url} alt="Arc thinking" width={768} height={768} className="h-12 w-12 object-contain" />
+                      <div className="w-9 h-9 shrink-0 mr-2 mt-1 flex items-center justify-center">
+                          <ArchieAvatar className="h-9 w-9" thinking />
                       </div>
                       <div className="px-3.5 py-2.5 rounded-[18px] rounded-bl-md bg-muted border border-border/30">
                         <div className="flex items-center gap-1.5">
@@ -846,7 +852,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
-                      placeholder="Message Arc..."
+                      placeholder="Message Archie..."
                       disabled={isLoading}
                       rows={1}
                       className="flex-1 bg-transparent border-none outline-none resize-none text-[16px] sm:text-[14px] py-2.5 leading-5 placeholder:opacity-40 text-foreground"

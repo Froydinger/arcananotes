@@ -252,7 +252,7 @@ const SettingsPage = () => {
                     <Label htmlFor="aiEnabled" className="text-sm font-medium">
                       AI Features
                     </Label>
-                    <p className="text-xs text-muted-foreground mt-1">Enable or disable Arc AI writing assistant</p>
+                    <p className="text-xs text-muted-foreground mt-1">Enable or disable Archie, the Arc Notes AI helper</p>
                     <p className="text-xs text-primary mt-1 font-medium">
                       Current: {preferences.aiEnabled ? "Enabled" : "Disabled"}
                     </p>

@@ -3,8 +3,7 @@ import { ArrowLeft, Check, RefreshCw, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { sanitizeForDisplay, sanitizePrivateNoteContent } from '@/lib/sanitization';
-import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
-import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
+import { ArchieAvatar } from './ArchieAvatar';
 
 type InlineAction = 'improve' | 'shorten' | 'lengthen' | 'fix' | 'rewrite';
 
@@ -62,7 +61,7 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateN
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (controller.signal.aborted) return;
-      if (!session?.access_token) throw new Error('Please sign in to use Arc.');
+      if (!session?.access_token) throw new Error('Please sign in to use Archie.');
 
       const response = await fetch(CHAT_URL, {
         method: 'POST',
@@ -83,17 +82,17 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateN
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(data?.error || data?.message || 'Arc could not edit this selection.');
+        throw new Error(data?.error || data?.message || 'Archie could not edit this selection.');
       }
 
       const replacement = typeof data?.content === 'string' ? data.content.trim() : '';
-      if (!replacement) throw new Error('Arc returned an empty suggestion.');
+      if (!replacement) throw new Error('Archie returned an empty suggestion.');
       if (controller.signal.aborted) return;
       setSuggestion(privateNote ? sanitizePrivateNoteContent(replacement) : sanitizeForDisplay(replacement));
       setStatus('preview');
     } catch (requestError) {
       if (controller.signal.aborted) return;
-      setError(requestError instanceof Error ? requestError.message : 'Arc could not edit this selection.');
+      setError(requestError instanceof Error ? requestError.message : 'Archie could not edit this selection.');
       setStatus('error');
     } finally {
       request.current = null;
@@ -113,11 +112,11 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateN
       <div className="w-[min(21rem,calc(100vw-2rem))] p-4" aria-live="polite">
         <div className="flex items-center gap-3">
           <div className="relative h-9 w-9 shrink-0 rounded-full border border-accent/30 bg-accent/10 p-1.5">
-            <img src={arcMascotPencil.url} alt="" className="h-full w-full rounded-full object-contain animate-pulse-soft" />
+            <ArchieAvatar className="absolute inset-0 border-none bg-transparent" thinking />
             <span className="absolute inset-0 rounded-full border border-accent/40 animate-ping motion-reduce:animate-none" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-foreground">Arc is editing…</p>
+            <p className="text-sm font-medium text-foreground">Archie is editing…</p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
               <div className="h-full w-1/2 animate-shimmer rounded-full bg-accent motion-reduce:animate-pulse" />
             </div>
@@ -135,8 +134,8 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateN
       <div className="w-[min(23rem,calc(100vw-2rem))] p-3 animate-in fade-in zoom-in-95 duration-200">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <img src={arcAiLogo.url} alt="Arc AI" className="h-6 w-6 rounded-full object-contain" />
-            <span className="text-xs font-semibold text-foreground">Arc’s suggestion</span>
+            <ArchieAvatar className="h-6 w-6" />
+            <span className="text-xs font-semibold text-foreground">Archie’s suggestion</span>
           </div>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose} title="Close">
             <X className="h-3.5 w-3.5" />
@@ -173,15 +172,15 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateN
               <ArrowLeft className="h-3.5 w-3.5" />
             </Button>
           )}
-          <img src={arcAiLogo.url} alt="Arc AI" className="h-6 w-6 rounded-full object-contain" />
-          <span className="text-xs font-semibold text-foreground">Edit with Arc</span>
+          <ArchieAvatar className="h-6 w-6" />
+          <span className="text-xs font-semibold text-foreground">Edit with Archie</span>
         </div>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose} title="Close">
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>
 
-      {privateNote && <p className="mb-2 text-xs text-muted-foreground">Only the selected text and your instruction are sent to Arc AI.</p>}
+      {privateNote && <p className="mb-2 text-xs text-muted-foreground">Only the selected text and your instruction are sent to Archie for AI processing.</p>}
       {status === 'error' && (
         <p className="mb-2 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-destructive">{error}</p>
       )}
@@ -204,12 +203,12 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateN
                 requestEdit(instruction);
               }
             }}
-            placeholder="Tell Arc what to change…"
+            placeholder="Tell Archie what to change…"
             rows={2}
             className="w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-1 focus:ring-accent"
           />
           <div className="flex justify-end">
-            <Button type="submit" size="icon" className="h-8 w-8" disabled={!instruction.trim()} title="Ask Arc">
+            <Button type="submit" size="icon" className="h-8 w-8" disabled={!instruction.trim()} title="Ask Archie">
               <Send className="h-3.5 w-3.5" />
             </Button>
           </div>

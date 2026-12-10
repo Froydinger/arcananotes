@@ -17,3 +17,10 @@ export const FaceSlightlySmilingPlus = createLucideIcon('FaceSlightlySmilingPlus
   ['path', { d: 'M19 2v6', key: 'plus-vertical' }],
   ['path', { d: 'M9 10V9', key: 'left-eye' }],
 ]);
+
+export const FaceGrinning = createLucideIcon('FaceGrinning', [
+  ['path', { d: 'M15 10V9', key: 'right-eye' }],
+  ['path', { d: 'M7.084 14.302a5.12 5.12 0 0 0 9.833 0 .24.24 0 0 0-.235-.302H7.32a.24.24 0 0 0-.235.302', key: 'grin' }],
+  ['path', { d: 'M9 10V9', key: 'left-eye' }],
+  ['circle', { cx: '12', cy: '12', r: '10', key: 'face' }],
+]);

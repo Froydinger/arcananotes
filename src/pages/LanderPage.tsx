@@ -1,5 +1,6 @@
+import { FaceGrinning } from '@/components/notes/arcFaceIcons';
 import { useState, useEffect } from "react";
-import { PenLine, CheckSquare, Brain, Shield, Smartphone, ArrowRight, Check, Menu, X } from "lucide-react";
+import { PenLine, CheckSquare, Shield, Smartphone, ArrowRight, Check, Menu, X } from "lucide-react";
 import arcNotesLogo from "@/assets/arc-notes-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { LoginDialog } from "@/components/auth/LoginDialog";
@@ -28,16 +29,16 @@ export default function LanderPage() {
       description: "Plan and organize with interactive checklists. Track ideas, to-dos, and creative projects.",
     },
     {
-      icon: Brain,
-      title: "Arc Assistant",
-      description: "Built-in AI that helps you brainstorm, improve your writing, and craft compelling content.",
+      icon: FaceGrinning,
+      title: "Meet Archie",
+      description: "The AI Helper of Arc Notes. Brainstorm, polish a passage, or get unstuck without leaving your note.",
     },
   ];
 
   const freeHighlights = [
     "Unlimited notes & checklists",
     "Rich text editor with formatting",
-    "Unlimited AI requests with Arc",
+    "AI writing help from Archie",
     "Cloud sync across all devices",
     "Private & secure by default",
     "Works offline as a PWA",

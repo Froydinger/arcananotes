@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Type, Heading1, Bold, Italic, TextQuote } from 'lucide-react';
-import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
-import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
+import { FaceGrinning } from '@/components/notes/arcFaceIcons';
 
 const ORIGINAL_LINES = [
   "I started writing because I needed somewhere to put the noise in my head.",
@@ -110,9 +109,9 @@ const FakeNoteEditor = () => {
           >
             <div className="flex items-center gap-2 mb-3">
               <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center overflow-hidden">
-                <img src={isTyping ? arcMascotPencil.url : arcAiLogo.url} alt={isTyping ? "Arc writing" : "Arc AI"} className="w-4 h-4 object-contain" />
+                <FaceGrinning aria-hidden="true" className="h-4 w-4" />
               </div>
-              <span className="text-xs font-medium text-accent">Arc AI Rewrite</span>
+              <span className="text-xs font-medium text-accent">Rewrite with Archie</span>
               {isTyping && (
                 <span className="text-xs text-muted-foreground animate-pulse-soft">
                   writing...
@@ -143,9 +142,9 @@ const FakeNoteEditor = () => {
             }`}
           >
             <span className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden">
-              <img src={arcAiLogo.url} alt="Arc AI" className="w-4 h-4 object-contain" />
+              <FaceGrinning aria-hidden="true" className="h-4 w-4" />
             </span>
-            <span className="hidden sm:inline">Arc AI</span>
+            <span className="hidden sm:inline">Archie</span>
           </div>
           {/* Bottom fade */}
           <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-card/80 to-transparent pointer-events-none" />
