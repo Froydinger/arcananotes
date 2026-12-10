@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, RefreshCw, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { sanitizeForDisplay } from '@/lib/sanitization';
+import { sanitizeForDisplay, sanitizePrivateNoteContent } from '@/lib/sanitization';
 import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
 import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
 
@@ -20,19 +20,22 @@ interface ArcInlineEditorProps {
   selectedText: string;
   noteTitle: string;
   noteContext: string;
+  privateNote?: boolean;
   onReplace: (replacement: string) => boolean;
   onClose: () => void;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-assist`;
 
-export function ArcInlineEditor({ selectedText, noteTitle, noteContext, onReplace, onClose }: ArcInlineEditorProps) {
+export function ArcInlineEditor({ selectedText, noteTitle, noteContext, privateNote = false, onReplace, onClose }: ArcInlineEditorProps) {
   const [customMode, setCustomMode] = useState(false);
   const [instruction, setInstruction] = useState('');
   const [lastInstruction, setLastInstruction] = useState('');
   const [suggestion, setSuggestion] = useState('');
   const [status, setStatus] = useState<'choose' | 'loading' | 'preview' | 'error'>('choose');
   const [error, setError] = useState('');
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -48,7 +51,9 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, onReplac
   }, [onClose]);
 
   const requestEdit = async (nextInstruction: string) => {
-    if (!nextInstruction.trim() || status === 'loading') return;
+    if (!nextInstruction.trim() || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     setLastInstruction(nextInstruction.trim());
     setStatus('loading');
     setError('');
@@ -56,10 +61,12 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, onReplac
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
+      if (controller.signal.aborted) return;
       if (!session?.access_token) throw new Error('Please sign in to use Arc.');
 
       const response = await fetch(CHAT_URL, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
@@ -81,11 +88,15 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, onReplac
 
       const replacement = typeof data?.content === 'string' ? data.content.trim() : '';
       if (!replacement) throw new Error('Arc returned an empty suggestion.');
-      setSuggestion(sanitizeForDisplay(replacement));
+      if (controller.signal.aborted) return;
+      setSuggestion(privateNote ? sanitizePrivateNoteContent(replacement) : sanitizeForDisplay(replacement));
       setStatus('preview');
     } catch (requestError) {
+      if (controller.signal.aborted) return;
       setError(requestError instanceof Error ? requestError.message : 'Arc could not edit this selection.');
       setStatus('error');
+    } finally {
+      request.current = null;
     }
   };
 
@@ -170,6 +181,7 @@ export function ArcInlineEditor({ selectedText, noteTitle, noteContext, onReplac
         </Button>
       </div>
 
+      {privateNote && <p className="mb-2 text-xs text-muted-foreground">Only the selected text and your instruction are sent to Arc AI.</p>}
       {status === 'error' && (
         <p className="mb-2 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-destructive">{error}</p>
       )}

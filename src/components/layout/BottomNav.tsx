@@ -76,8 +76,9 @@ export function BottomNav() {
         "fixed bottom-0 left-0 right-0 z-50 md:hidden transition-transform duration-300 overflow-visible pointer-events-none [&_button]:pointer-events-auto",
         (isKeyboardOpen || isNotePage) && "translate-y-full"
       )}>
+        <div aria-hidden="true" className="arc-mobile-dock-scrim absolute inset-x-0 bottom-0" />
         {/* Navigation Items - Left aligned */}
-        <div className="relative flex items-center justify-start px-4 gap-5 overflow-visible" style={{ paddingTop: '0.875rem', paddingBottom: '1.25rem' }}>
+        <div className="relative flex items-center justify-start px-4 gap-5 overflow-visible" style={{ paddingTop: '0.875rem', paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))' }}>
         {/* Navigation items */}
 
         {/* Other nav items */}

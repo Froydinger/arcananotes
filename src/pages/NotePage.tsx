@@ -220,7 +220,7 @@ const NotePage = () => {
     return <div className="p-8">Note not found</div>;
   }
 
-  if (note.encrypted_payload) return <EncryptedNoteEditor key={note.id} note={note} />;
+  if (note.encrypted_payload) return <EncryptedNoteEditor key={note.id} note={note} aiEnabled={preferences.aiEnabled} />;
 
   const isReadOnly = note.isSharedWithUser && note.userPermission === 'read';
 

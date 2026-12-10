@@ -913,11 +913,11 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
     savedRangeRef.current = range.cloneRange();
     setArcSelection({
       text,
-      noteTitle: title,
-      noteContext: contentRef.current.innerText,
+      noteTitle: isPrivate ? '' : title,
+      noteContext: isPrivate ? '' : contentRef.current.innerText,
     });
     setShowFloatingBar(true);
-  }, [title]);
+  }, [title, isPrivate]);
 
   const closeArcInlineEditor = useCallback(() => {
     setArcSelection(null);
@@ -933,7 +933,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
     const before = getEditorContent(editor);
     onNoteSaved?.(title, sanitizeContent(before));
 
-    const sanitized = sanitizeContent(replacement);
+    const sanitized = isPrivate ? sanitizePrivateNoteContent(replacement) : sanitizeContent(replacement);
     const holder = document.createElement('div');
     holder.innerHTML = sanitized;
     const fragment = document.createDocumentFragment();
@@ -958,7 +958,7 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
     event.isAIUpdate = true;
     editor.dispatchEvent(event);
     return true;
-  }, [arcSelection, onNoteSaved, title]);
+  }, [arcSelection, onNoteSaved, title, isPrivate]);
 
   // Handle formatting from floating bar
   const handleFormat = useCallback((type: FormatType) => {
@@ -1242,7 +1242,8 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
                 onGenerateImage={isPrivate ? undefined : handleGenerateImage}
                 isSubscribed={!isPrivate && isSubscribed}
                 arcSelection={arcSelection}
-                onOpenArc={!isPrivate && aiEnabled ? openArcInlineEditor : undefined}
+                onOpenArc={aiEnabled ? openArcInlineEditor : undefined}
+                privateNote={isPrivate}
                 onReplaceArc={replaceArcSelection}
                 onCloseArc={closeArcInlineEditor}
               />

@@ -13,6 +13,7 @@ interface FloatingFormatBarProps {
   onGenerateImage?: () => void;
   isSubscribed?: boolean;
   arcSelection?: { text: string; noteTitle: string; noteContext: string } | null;
+  privateNote?: boolean;
   onOpenArc?: () => void;
   onReplaceArc?: (replacement: string) => boolean;
   onCloseArc?: () => void;
@@ -48,6 +49,7 @@ export const FloatingFormatBar: React.FC<FloatingFormatBarProps> = ({
   onGenerateImage,
   isSubscribed,
   arcSelection,
+  privateNote,
   onOpenArc,
   onReplaceArc,
   onCloseArc,
@@ -366,6 +368,7 @@ export const FloatingFormatBar: React.FC<FloatingFormatBarProps> = ({
             <GripHorizontal className="h-3.5 w-3.5" />
           </div>
           <ArcInlineEditor
+            privateNote={privateNote}
             selectedText={arcSelection.text}
             noteTitle={arcSelection.noteTitle}
             noteContext={arcSelection.noteContext}

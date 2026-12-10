@@ -13,14 +13,16 @@ import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { noteButtonClass, noteHeaderClass } from './noteChrome';
 import NoteEditor from './NoteEditor';
 import ChecklistEditor from './ChecklistEditor';
+import { ArcPanel } from './ArcPanel';
 
 type Action = 'save' | 'lock' | 'leave' | 'remove';
 
-export function EncryptedNoteEditor({ note }: { note: Note }) {
+export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; aiEnabled?: boolean }) {
   const navigate = useNavigate();
   const { syncNotes, deleteNote } = useNotes();
   const [pin, setPin] = useState('');
   const [seed, setSeed] = useState<PrivateNote | null>(null);
+  const [arcDraft, setArcDraft] = useState<PrivateNote | null>(null);
   const [editorVersion, setEditorVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<'saved' | 'pending' | 'saving' | 'failed'>('saved');
@@ -43,6 +45,7 @@ export function EncryptedNoteEditor({ note }: { note: Note }) {
     dirty.current = false;
     clearHistory();
     setSeed(null);
+    setArcDraft(null);
     setStatus('saved');
     setError('');
   }, [clearHistory]);
@@ -115,6 +118,7 @@ export function EncryptedNoteEditor({ note }: { note: Note }) {
     if (!draft.current || terminal.current) return;
     draft.current = { ...draft.current, ...patch };
     dirty.current = true;
+    setArcDraft(draft.current);
     setStatus('pending');
     scheduleSave();
   }, [scheduleSave]);
@@ -136,6 +140,8 @@ export function EncryptedNoteEditor({ note }: { note: Note }) {
     if (!seed || note.note_type === 'checklist') return;
     const keydown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]') &&
+        !event.target.closest('[aria-label="Note title"], [aria-label="Note content"]')) return;
       event.preventDefault();
       applyHistory(event.shiftKey ? 'redo' : 'undo');
     };
@@ -204,6 +210,7 @@ export function EncryptedNoteEditor({ note }: { note: Note }) {
       dirty.current = false;
       clearHistory(value.title, value.content);
       setSeed(value);
+      setArcDraft(value);
       setPin('');
       setStatus('saved');
     } catch (reason) {
@@ -233,6 +240,16 @@ export function EncryptedNoteEditor({ note }: { note: Note }) {
       } finally { terminal.current = false; if (active.current) setBusy(false); }
     }}>Delete Forever</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
   </AlertDialog>;
+
+  const applyArcContent = (html: string) => {
+    const value = draft.current;
+    if (!value || terminal.current) return;
+    // Capture unsaved typing as well so Undo can restore the exact pre-Arc text.
+    pushSnapshot(value.title, value.content);
+    change({ content: sanitizePrivateNoteContent(html) });
+    setSeed(draft.current);
+    setEditorVersion(version => version + 1);
+  };
 
   const regularEditorNote = seed ? { ...note, title: seed.title, content: seed.content, featured_image: undefined } : null;
 
@@ -269,11 +286,20 @@ export function EncryptedNoteEditor({ note }: { note: Note }) {
       </div>}
       {note.note_type === 'checklist'
         ? <ChecklistEditor key={editorVersion} note={regularEditorNote} privateItems={seed.items} onPrivateChange={change} privateBusy={busy} />
-        : <NoteEditor key={editorVersion} note={regularEditorNote} onPrivateChange={change} privateBusy={busy} aiEnabled={false} />}
+        : <NoteEditor key={editorVersion} note={regularEditorNote} onPrivateChange={change} privateBusy={busy} aiEnabled={aiEnabled} />}
+      {aiEnabled && !busy && arcDraft && <ArcPanel
+        ephemeral
+        noteTitle={arcDraft.title}
+        noteContent={arcDraft.content}
+        notePlainText={note.note_type === 'checklist'
+          ? arcDraft.items.map(item => `- [${item.completed ? 'x' : ' '}] ${item.content}`).join('\n')
+          : undefined}
+        onContentReplace={note.note_type === 'checklist' ? undefined : applyArcContent}
+      />}
       <span className="sr-only" role="status">{status === 'saved' ? 'Saved encrypted' : status === 'saving' ? 'Saving encrypted' : ''}</span>
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove PIN lock?</AlertDialogTitle>
-          <AlertDialogDescription>This removes the extra PIN protection and makes sharing and the regular online tools available again.</AlertDialogDescription>
+          <AlertDialogDescription>This removes the extra PIN protection and makes sharing and the regular media tools available again.</AlertDialogDescription>
         </AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={() => void finish('remove')}>Remove lock</AlertDialogAction>
         </AlertDialogFooter></AlertDialogContent>

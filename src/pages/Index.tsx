@@ -178,7 +178,9 @@ const Index = () => {
             <Button
               size="sm"
               variant="ghost"
-              className="h-11 w-11 rounded-full bg-background/60 backdrop-blur-md border border-border/30 hover:bg-secondary/80 transition-all duration-250 shadow-sm glass-shimmer"
+              aria-label="Search notes"
+              aria-pressed={showSearch}
+              className="h-11 w-11 rounded-full bg-background/60 backdrop-blur-md border border-border/30 hover:bg-secondary/80 transition-all duration-250 shadow-sm glass-shimmer aria-pressed:bg-accent/15 aria-pressed:border-accent/60 aria-pressed:hover:bg-accent/20"
               onClick={() => {
                 setOpenSelect(null);
                 if (showSearch) {
@@ -194,7 +196,7 @@ const Index = () => {
                 }
               }}
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-4 w-4 text-foreground" aria-hidden="true" />
             </Button>
           </div>
 
@@ -219,7 +221,9 @@ const Index = () => {
             <Button
               size="sm"
               variant="ghost"
-              className="h-11 w-11 rounded-full bg-background/60 backdrop-blur-md border border-border/30 hover:bg-secondary/80 transition-all duration-250 shadow-sm glass-shimmer"
+              aria-label="Search notes"
+              aria-pressed={showSearch}
+              className="h-11 w-11 rounded-full bg-background/60 backdrop-blur-md border border-border/30 hover:bg-secondary/80 transition-all duration-250 shadow-sm glass-shimmer aria-pressed:bg-accent/15 aria-pressed:border-accent/60 aria-pressed:hover:bg-accent/20"
               onClick={() => {
                 setOpenSelect(null);
                 if (showSearch) {
@@ -235,7 +239,7 @@ const Index = () => {
                 }
               }}
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-4 w-4 text-foreground" aria-hidden="true" />
             </Button>
           </div>
           <div className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ArrowRight, Plus, Trash2, MessageSquare, ChevronLeft } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -9,7 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { sanitizeForDisplay } from '@/lib/sanitization';
+import { sanitizeForDisplay, sanitizePrivateNoteContent } from '@/lib/sanitization';
 import { NOTE_TEMPLATES, getNoteTemplate } from '@/lib/noteTemplates';
 import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
 import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
@@ -19,6 +20,8 @@ interface ArcPanelProps {
   noteId?: string;
   noteContent?: string;
   noteTitle?: string;
+  notePlainText?: string;
+  ephemeral?: boolean;
   onContentReplace?: (content: string) => void;
   onTitleReplace?: (title: string) => void;
   onCreateNote?: (content: string, title: string) => void;
@@ -54,7 +57,7 @@ const htmlToPlainText = (html: string): string => {
   return (div.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
 };
 
-export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentReplace, onTitleReplace, onCreateNote, onCreateChecklist }: ArcPanelProps) {
+export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainText, ephemeral = false, onContentReplace, onTitleReplace, onCreateNote, onCreateChecklist }: ArcPanelProps) {
   const { user } = useAuth();
   const location = useLocation();
   const isNotePage = location.pathname.startsWith('/note/');
@@ -69,6 +72,9 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   const [vpStyle, setVpStyle] = useState<CSSProperties>({});
   const [appliedEdits, setAppliedEdits] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const hasContext = !!(notePlainText ?? noteContent).trim();
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -121,7 +127,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   }, [isOpen, user]);
 
   const loadConversations = async () => {
-    if (!user) return;
+    if (ephemeral || !user) return;
     let query = supabase
       .from('arc_conversations')
       .select('*')
@@ -143,7 +149,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   };
 
   const saveConversation = useCallback(async (msgs: Message[], convoId: string | null) => {
-    if (!user || msgs.length === 0) return;
+    if (ephemeral || !user || msgs.length === 0) return;
     const firstUserMsg = msgs.find(m => m.role === 'user');
     const title = firstUserMsg
       ? firstUserMsg.content.substring(0, 60) + (firstUserMsg.content.length > 60 ? '...' : '')
@@ -166,9 +172,11 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
       }
     }
     return convoId;
-  }, [user, noteId]);
+  }, [ephemeral, user, noteId]);
 
   const handleNewChat = () => {
+    request.current?.abort();
+    request.current = null;
     setShowTemplates(false);
     setMessages([]);
     setInput('');
@@ -192,11 +200,14 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   };
 
   const streamChat = async (userMessage: string, includeContext = true) => {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     const userMsg: Message = { role: 'user', content: userMessage };
 
     let contextMessage = userMessage;
-    if (includeContext && noteContent.trim()) {
-      contextMessage = `${userMessage}\n\nCurrent note title: "${noteTitle}"\nCurrent note content (copy text exactly when proposing edits):\n"""\n${htmlToPlainText(noteContent)}\n"""`;
+    if (includeContext && hasContext) {
+      contextMessage = `${userMessage}\n\nCurrent note title: "${noteTitle}"\nCurrent note content (copy text exactly when proposing edits):\n"""\n${notePlainText ?? htmlToPlainText(noteContent)}\n"""`;
     }
 
     const newMessages = [...messages, userMsg];
@@ -208,6 +219,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
     try {
       // Get the user's session token for authenticated requests
       const { data: { session } } = await supabase.auth.getSession();
+      if (controller.signal.aborted) return;
       if (!session?.access_token) {
         toast.error('Please sign in to use Arc AI.');
         setIsLoading(false);
@@ -222,15 +234,18 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
 
       const resp = await fetch(CHAT_URL, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({ messages: apiMessages, stream: true }),
       });
+      if (controller.signal.aborted) return;
 
       if (resp.status === 429) {
         const data = await resp.json().catch(() => null);
+        if (controller.signal.aborted) return;
         if (data?.limit_reached) {
           toast.error('Arc is busy. Try again in a moment.', { duration: 5000 });
         } else {
@@ -243,6 +258,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
 
       if (!resp.ok) {
         const data = await resp.json().catch(() => null);
+        if (controller.signal.aborted) return;
         if (data?.content) {
           const finalMsgs = [...newMessages, { role: 'assistant' as const, content: data.content }];
           setMessages(finalMsgs);
@@ -266,6 +282,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
 
         while (!streamDone) {
           const { done, value } = await reader.read();
+          if (controller.signal.aborted) return;
           if (done) break;
           textBuffer += decoder.decode(value, { stream: true });
 
@@ -318,6 +335,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
         loadConversations();
       } else {
         const data = await resp.json();
+        if (controller.signal.aborted) return;
         const aiText = data.content || data.choices?.[0]?.message?.content || '';
         const finalMsgs = [...newMessages, { role: 'assistant' as const, content: aiText }];
         setMessages(finalMsgs);
@@ -326,13 +344,17 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
         loadConversations();
       }
     } catch (error) {
-      console.error('Arc error:', error);
+      if (controller.signal.aborted) return;
+      if (!ephemeral) console.error('Arc error:', error);
       setMessages(prev => [
         ...prev.filter(m => !(m.role === 'assistant' && m.content === '')),
         { role: 'assistant', content: 'Something went wrong. Please try again.' },
       ]);
     } finally {
-      setIsLoading(false);
+      if (request.current === controller) {
+        request.current = null;
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
     }
   };
 
@@ -513,7 +535,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
 
   const applyOneEdit = (edit: ArcEdit) => {
     if (!onContentReplace) return;
-    const next = applySurgicalEdit(noteContent, edit.find, edit.replace);
+    const next = applySurgicalEdit(noteContent, edit.find, ephemeral ? sanitizePrivateNoteContent(edit.replace) : edit.replace);
     if (!next) {
       toast.error("Couldn't find that text in the note anymore.");
       return;
@@ -526,7 +548,9 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
   const applyAllEdits = (edits: ArcEdit[]) => {
     if (!onContentReplace) return;
     const pending = edits.filter(e => !appliedEdits.has(e.id));
-    const { html, applied, missed } = applySurgicalEdits(noteContent, pending);
+    const { html, applied, missed } = applySurgicalEdits(noteContent, ephemeral
+      ? pending.map(edit => ({ ...edit, replace: sanitizePrivateNoteContent(edit.replace) }))
+      : pending);
     if (!applied) {
       toast.error("Couldn't find that text in the note anymore.");
       return;
@@ -553,7 +577,8 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
         {children}
       </code>
     ),
-    a: ({ href, children }: any) => (
+    ...(ephemeral ? { img: () => null } : {}),
+    a: ({ href, children }: any) => ephemeral ? <span>{children}</span> : (
       <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{children}</a>
     ),
     blockquote: ({ children }: any) => (
@@ -561,17 +586,16 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
     ),
   };
 
-  return (
+  return createPortal(
     <>
+      {/* Note pages hide the mobile nav, so the launcher supplies its own fade. */}
+      {isNotePage && !isOpen && <div aria-hidden="true" className="arc-mobile-dock-scrim fixed inset-x-0 bottom-0 z-[49] md:hidden" />}
       {/* FAB Button */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
           className={cn(
-            "fixed right-5 z-[60] group",
-            // Mobile: sit in the same band as the bottom nav buttons (nav pads 20px + 48px buttons,
-            // so their centres are 44px up; this box is 80px tall and the art is centred in it).
-            isNotePage ? "bottom-5" : "bottom-1 md:bottom-5"
+            "arc-launcher fixed right-5 z-[60] group flex h-14 w-14 items-center justify-center md:bottom-5"
           )}
           aria-label="Chat with Arc"
         >
@@ -580,7 +604,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
             alt="Arc AI"
             width={768}
             height={768}
-            className="h-20 w-20 object-contain transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+            className="h-12 w-12 object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
             style={{ filter: 'drop-shadow(0 4px 16px hsla(var(--accent) / 0.25))' }}
           />
         </button>
@@ -627,7 +651,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                {!showHistory && (
+                {!ephemeral && !showHistory && (
                   <button onClick={() => setShowHistory(true)} className="w-7 h-7 rounded-full flex items-center justify-center bg-muted/80 text-muted-foreground hover:scale-110 transition-all" title="Chat history">
                     <MessageSquare className="h-3.5 w-3.5" />
                   </button>
@@ -643,6 +667,9 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
               </div>
             </div>
 
+            {ephemeral && <p className="px-5 py-2 text-xs text-muted-foreground border-b border-border/30">
+              Sending a request shares the unlocked note text with Arc AI. This chat isn’t saved to history.
+            </p>}
             {showHistory ? (
               <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2" style={{ scrollbarWidth: 'thin' }}>
                 {conversations.length === 0 ? (
@@ -709,7 +736,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                           <button
                             key={p.label}
                             onClick={() => handleQuickPrompt(p)}
-                            disabled={isLoading || (p.requiresContent && !noteContent.trim())}
+                            disabled={isLoading || (p.requiresContent && !hasContext)}
                             className="px-3 py-1.5 rounded-full text-[11px] font-medium transition-all duration-200 hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed bg-muted border border-border/50 text-muted-foreground hover:border-accent/30"
                           >
                             {p.label}
@@ -739,9 +766,10 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                               return (
                                 <>
                                   <ReactMarkdown
+                                    skipHtml={ephemeral}
                                     components={mdComponents}
                                     remarkPlugins={[remarkGfm]}
-                                    rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                                    rehypePlugins={ephemeral ? [rehypeSanitize] : [rehypeRaw, rehypeSanitize]}
                                   >
                                     {hasEdits ? cleaned : msg.content}
                                   </ReactMarkdown>
@@ -761,7 +789,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                                             <div className="text-[12px] leading-snug line-through opacity-60">{edit.find}</div>
                                             <div
                                               className="text-[12px] leading-snug mt-1 text-foreground"
-                                              dangerouslySetInnerHTML={{ __html: edit.replace ? sanitizeForDisplay(edit.replace) : '<em>(removed)</em>' }}
+                                              dangerouslySetInnerHTML={{ __html: edit.replace ? (ephemeral ? sanitizePrivateNoteContent(edit.replace) : sanitizeForDisplay(edit.replace)) : '<em>(removed)</em>' }}
                                             />
                                             <button
                                               onClick={() => applyOneEdit(edit)}
@@ -784,7 +812,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
                                     </div>
                                   )}
 
-                                  {!hasEdits && !isLoading && msg.content && i === messages.length - 1 && (
+                                  {!hasEdits && !isLoading && msg.content && i === messages.length - 1 && (!ephemeral || onContentReplace) && (
                                     <button
                                       onClick={() => applyToNote(msg.content)}
                                       className="mt-2 px-3 py-1 rounded-full text-[10px] font-medium transition-all hover:scale-105 bg-accent/15 border border-accent/25 text-accent"
@@ -853,6 +881,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', onContentRe
           </div>
         </div>
       )}
-    </>
+    </>,
+    document.body
   );
 }
