@@ -190,8 +190,7 @@ const Index = () => {
                   setShowSearch(true);
                   setTimeout(() => {
                     const input = document.getElementById("search-input") as HTMLInputElement;
-                    input?.focus();
-                    input?.click();
+                    input?.focus({ preventScroll: true });
                   }, 150);
                 }
               }}
@@ -233,8 +232,7 @@ const Index = () => {
                   setShowSearch(true);
                   setTimeout(() => {
                     const input = document.getElementById("search-input") as HTMLInputElement;
-                    input?.focus();
-                    input?.click();
+                    input?.focus({ preventScroll: true });
                   }, 150);
                 }
               }}
@@ -272,16 +270,17 @@ const Index = () => {
       onClick={() => setSelectedNoteId(null)}
     >
       {showSearch && (
-        <div data-search-container className="relative mb-6 animate-in slide-in-from-top-2 duration-200">
+        <div data-search-container className="relative mb-6 pt-2 animate-in fade-in duration-200">
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <div className="relative min-w-0 flex-1">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="search-input"
-                placeholder="Search notes by title or content..."
+                aria-label="Search notes by title or content"
+                placeholder="Search notes"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-11 pr-10 h-12 rounded-xl bg-card/80 backdrop-blur-sm border-border/50 focus:border-accent/50 focus:ring-accent/20 transition-all duration-250"
+                className={`h-12 rounded-xl border-border/50 bg-card/80 pl-11 backdrop-blur-sm focus-visible:border-ring focus-visible:ring-inset focus-visible:ring-offset-0 transition-colors duration-200 ${searchTerm ? "pr-10" : "pr-3"}`}
               />
               {searchTerm && (
                 <Button
