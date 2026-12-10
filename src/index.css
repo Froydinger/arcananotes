@@ -1528,20 +1528,37 @@ html[data-title-font="mono"] .note-editor h6 {
   .dialog-surface, .app-mobile-sheet, .app-mobile-menu, .app-mobile-popover { animation:none !important; }
 }
 
-/* Fade the mobile dock into the page instead of putting a hard blur shelf over notes. */
+/* The app chrome fades into the content with no hard blur edge. */
 .arc-mobile-dock-scrim {
-  pointer-events: none;
   height: calc(7rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to top, hsl(var(--background) / 0.88), hsl(var(--background) / 0.55) 47%, transparent);
+}
+
+.arc-faded-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.75rem;
+  z-index: -1;
+  --arc-chrome-fade-direction: to bottom;
+}
+
+.arc-mobile-dock-scrim,
+.arc-faded-header::before {
+  pointer-events: none;
+  background: linear-gradient(var(--arc-chrome-fade-direction, to top),
+    hsl(var(--background) / 0.88), hsl(var(--background) / 0.55) 47%, transparent);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and ((mask-image: linear-gradient(black, transparent)) or (-webkit-mask-image: linear-gradient(black, transparent))) {
-  .arc-mobile-dock-scrim {
-    background: linear-gradient(to top, hsl(var(--background) / 0.76), hsl(var(--background) / 0.38));
+  .arc-mobile-dock-scrim,
+  .arc-faded-header::before {
+    background: linear-gradient(var(--arc-chrome-fade-direction, to top),
+      hsl(var(--background) / 0.76), hsl(var(--background) / 0.38));
     -webkit-backdrop-filter: blur(16px) saturate(110%);
     backdrop-filter: blur(16px) saturate(110%);
-    -webkit-mask-image: linear-gradient(to top, black 28%, rgb(0 0 0 / 0.8) 55%, rgb(0 0 0 / 0.26) 82%, transparent);
-    mask-image: linear-gradient(to top, black 28%, rgb(0 0 0 / 0.8) 55%, rgb(0 0 0 / 0.26) 82%, transparent);
+    -webkit-mask-image: linear-gradient(var(--arc-chrome-fade-direction, to top),
+      black 28%, rgb(0 0 0 / 0.8) 55%, rgb(0 0 0 / 0.26) 82%, transparent);
+    mask-image: linear-gradient(var(--arc-chrome-fade-direction, to top),
+      black 28%, rgb(0 0 0 / 0.8) 55%, rgb(0 0 0 / 0.26) 82%, transparent);
   }
 }
 
