@@ -1,7 +1,7 @@
 import { webcrypto } from 'node:crypto';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { Note } from '@/contexts/NoteContext';
 import { type EncryptedNote, lockPrivateNote, unlockPrivateNote } from '@/lib/noteEncryption';
 import { EncryptedNoteEditor } from './EncryptedNoteEditor';
@@ -35,10 +35,11 @@ const id = 'e6ae1701-55e2-4a5e-b0d4-637da811f721';
 const pin = '123456';
 let stored: EncryptedNote;
 let revision: string;
+function RouteProbe() { return <span data-testid="route">{useLocation().pathname}</span>; }
 function mount(kind: 'note' | 'checklist' = 'note', aiEnabled = true) {
   const note = { id, title: 'Locked note', content: '', encrypted_payload: stored,
     note_type: kind, isOwnedByUser: true } as Note;
-  return render(<MemoryRouter initialEntries={[`/note/${id}`]}><EncryptedNoteEditor note={note} aiEnabled={aiEnabled} /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[`/note/${id}`]}><EncryptedNoteEditor note={note} aiEnabled={aiEnabled} /><RouteProbe /></MemoryRouter>);
 }
 function open(code: string) {
   fireEvent.change(screen.getByLabelText('PIN'), { target: { value: code } });
@@ -214,6 +215,54 @@ describe('the regular editor behind the PIN gate', () => {
     expect(JSON.parse(fakes.request.mock.calls[0][1].body).messages[0].content).toContain('- [ ] Sample item');
     expect(screen.queryByRole('button', { name: /apply to note|create note/i })).not.toBeInTheDocument();
     expect(fakes.rpc).not.toHaveBeenCalled();
+  });
+
+  it('opens mobile navigation without editing, then saves encrypted before switching pages', async () => {
+    mount('note', false);
+    expect(screen.queryByRole('button', { name: 'Open note navigation' })).not.toBeInTheDocument();
+    open(pin);
+    const title = await screen.findByLabelText('Note title');
+    fireEvent.change(title, { target: { value: 'New private title' } });
+    const trigger = screen.getByRole('button', { name: 'Open note navigation' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Note navigation' })).toBeInTheDocument();
+    expect(screen.getByTestId('route')).toHaveTextContent('/note/');
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    await waitFor(() => expect(screen.getByTestId('route')).toHaveTextContent('/settings'));
+    expect(fakes.rpc).toHaveBeenCalledTimes(1);
+    expect(fakes.updateNote).not.toHaveBeenCalled();
+    expect((await unlockPrivateNote(id, stored, pin)).value.title).toBe('New private title');
+    expect(screen.queryByLabelText('Note content')).not.toBeInTheDocument();
+  });
+
+  it('keeps back and history controls visible and requires confirmation from the actions menu', async () => {
+    mount();
+    open(pin);
+    await screen.findByLabelText('Note content');
+    expect(screen.getByRole('button', { name: 'Back to notes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Redo' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Note actions' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'Lock now' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /share|export|cover/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete locked note' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Delete locked note?' })).toBeInTheDocument();
+    expect(fakes.deleteNote).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByLabelText('Note content')).toBeInTheDocument();
+  });
+
+  it('does not navigate from the mobile dock if the encrypted save fails', async () => {
+    fakes.rpc.mockResolvedValue({ error: new Error('Conflict') });
+    mount();
+    open(pin);
+    const title = await screen.findByLabelText('Note title');
+    fireEvent.change(title, { target: { value: 'New private title' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open note navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ideas' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your edits are still here');
+    expect(screen.getByTestId('route')).toHaveTextContent('/note/');
+    expect(screen.getByLabelText('Note title')).toHaveValue('New private title');
   });
 
   it('keeps edits in place when encrypted save fails instead of leaving the page', async () => {

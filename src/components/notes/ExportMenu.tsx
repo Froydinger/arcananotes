@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useImperativeHandle } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Download, Share, Loader2 } from 'lucide-react';
@@ -11,9 +11,10 @@ interface ExportMenuProps {
   note: NoteWithSharing;
   onShare: () => void;
   onShareUpdate?: () => void;
+  pdfExportRef?: React.Ref<() => Promise<void>>;
 }
 
-export function ExportMenu({ note, onShare, onShareUpdate }: ExportMenuProps) {
+export function ExportMenu({ note, onShare, onShareUpdate, pdfExportRef }: ExportMenuProps) {
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
 
@@ -38,6 +39,8 @@ export function ExportMenu({ note, onShare, onShareUpdate }: ExportMenuProps) {
       setIsExporting(false);
     }
   };
+
+  useImperativeHandle(pdfExportRef, () => handlePDFExport);
 
   return (
     <>

@@ -91,11 +91,12 @@ interface NoteEditorProps {
   // Private edits leave this editor only through the encrypted session adapter.
   onPrivateChange?: (patch: { title?: string; content?: string }) => void;
   privateBusy?: boolean;
+  flushBeforeNavigateRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 type ArcSelection = { text: string; noteTitle: string; noteContext: string };
 
-export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEnabled = true, onPrivateChange, privateBusy }: NoteEditorProps) {
+export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEnabled = true, onPrivateChange, privateBusy, flushBeforeNavigateRef }: NoteEditorProps) {
   const titleFont = useTitleFont();
   const bodyFont = useBodyFont();
   const { isSubscribed } = useSubscription();
@@ -238,6 +239,17 @@ export default function NoteEditor({ note, onNoteSaved, onAIContentReplace, aiEn
   }, [note.id, lastSavedContent, updateNote, sendInactivityNotification, isPrivate]);
 
   usePageLeave({ onPageLeave: handlePageLeave });
+  useEffect(() => {
+    if (!flushBeforeNavigateRef || isPrivate || isReadOnly) return;
+    const flush = () => {
+      if (!contentRef.current) return;
+      const content = sanitizeContent(getEditorContent(contentRef.current));
+      if (content !== lastSavedContent) void updateNote(note.id, { content }, true);
+    };
+    flushBeforeNavigateRef.current = flush;
+    return () => { if (flushBeforeNavigateRef.current === flush) flushBeforeNavigateRef.current = null; };
+  }, [flushBeforeNavigateRef, isPrivate, isReadOnly, lastSavedContent, note.id, updateNote]);
+
 
   // Handle content updates with debounce and inactivity tracking
   useEffect(() => {

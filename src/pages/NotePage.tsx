@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import NoteEditor from "@/components/notes/NoteEditor";
 import ChecklistEditor from "@/components/notes/ChecklistEditor";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Trash, Users, Eye, Edit, Undo2, Redo2, HelpCircle } from "lucide-react";
+import { ChevronLeft, Trash, Users, Eye, Edit, Undo2, Redo2, HelpCircle, Share, ImagePlus, Download } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +38,9 @@ import { handleNoteKeyboard } from "@/lib/viewport";
 import { EncryptedNoteEditor } from "@/components/notes/EncryptedNoteEditor";
 import { noteButtonClass, noteHeaderClass } from "@/components/notes/noteChrome";
 import { useUndoRedo } from "@/hooks/useUndoRedo";
+import { NoteMobileActions, type NoteMobileAction } from "@/components/notes/NoteMobileActions";
+import { NoteMobileDock } from "@/components/layout/NoteMobileDock";
+import type { AppNavigationPath } from "@/components/layout/navigationItems";
 
 
 const NotePage = () => {
@@ -50,11 +53,20 @@ const NotePage = () => {
   const { preferences } = usePreferences();
   const { unreadCount } = useNotifications();
   const [showShareManager, setShowShareManager] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const pickerRef = useRef<(() => void) | null>(null);
+  const pdfExportRef = useRef<(() => Promise<void>) | null>(null);
   
   const [aiReplacementFunction, setAiReplacementFunction] = useState<
     ((newContent: string, isSelectionReplacement: boolean) => void) | null
   >(null);
   const headerRef = useRef<HTMLElement>(null);
+  const flushBeforeNavigateRef = useRef<(() => void) | null>(null);
+  const leaveNote = (path: AppNavigationPath) => {
+    flushBeforeNavigateRef.current?.();
+    navigate(path);
+  };
   const seededIdRef = useRef<string | null>(null);
 
   const note = getNote(id || "");
@@ -223,6 +235,16 @@ const NotePage = () => {
   if (note.encrypted_payload) return <EncryptedNoteEditor key={note.id} note={note} aiEnabled={preferences.aiEnabled} />;
 
   const isReadOnly = note.isSharedWithUser && note.userPermission === 'read';
+  const canManageSharing = note.isOwnedByUser || note.isSharedWithUser;
+  const deleteLabel = note.isSharedWithUser && !note.isOwnedByUser ? 'Remove access' : 'Delete note';
+  const mobileActions: NoteMobileAction[] = [
+    { label: 'Copy & share', icon: Share, onSelect: handleShare },
+    { label: 'Export as PDF', icon: Download, onSelect: () => void pdfExportRef.current?.() },
+    ...(!isReadOnly ? [{ label: note.featured_image ? 'Change cover image' : 'Add cover image', icon: ImagePlus, onSelect: () => pickerRef.current?.() }] : []),
+    ...(canManageSharing ? [{ label: note.isOwnedByUser ? 'Collaborate' : 'Manage sharing', icon: Users, onSelect: () => setShowShareManager(true) }] : []),
+    ...(!isReadOnly && note.note_type !== 'checklist' ? [{ label: 'How to use Arc Notes', icon: HelpCircle, onSelect: () => setShowHelp(true) }] : []),
+    { label: deleteLabel, icon: Trash, onSelect: () => setShowDelete(true), destructive: true },
+  ];
 
   return (
     <>
@@ -241,7 +263,7 @@ const NotePage = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate("/home")}
+              onClick={() => leaveNote("/home")}
               className={noteButtonClass}
               title="Back to notes"
             >
@@ -257,57 +279,6 @@ const NotePage = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Help button */}
-            {!isReadOnly && note.note_type !== "checklist" && (
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 bg-background/40 backdrop-blur-md border border-border/20 rounded-full hover:bg-accent/15 hover:text-accent hover:border-accent/40 transition-all duration-200 shadow-sm opacity-50 hover:opacity-100"
-                    title="How to use"
-                  >
-                    <HelpCircle className="h-3.5 w-3.5" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle className="text-lg">How to use Arc Notes</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 text-sm text-muted-foreground">
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-1">✍️ Formatting text</h3>
-                      <p><strong>Highlight</strong> any text to bring up the format bar — bold, italic, heading, or paragraph.</p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-1">⌨️ Slash commands</h3>
-                      <p>Type <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">/</kbd> at the start of a line to insert a heading, paragraph, or image. Use arrow keys + Enter to select.</p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-1">🖼 Images — three ways</h3>
-                      <ul className="space-y-2 mt-1">
-                        <li><strong>Header image</strong> — Tap the image icon in the top toolbar to set a featured cover image for your note.</li>
-                        <li><strong>Inline upload</strong> — Type <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">/</kbd> → Image to upload a photo into your note body.</li>
-                        <li><strong>AI generation</strong> — Highlight text, then tap the paintbrush in the format bar to generate an image. Also available through <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">/</kbd> → Generate Image.</li>
-                      </ul>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-1">↕️ Moving images</h3>
-                      <p>Hover or tap an image to reveal arrow buttons — move it up or down between text blocks.</p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-1">↩️ Undo / Redo</h3>
-                      <p>Use the ↩ ↪ buttons in the header, or <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">⌘Z</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">⌘⇧Z</kbd>.</p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-1">🤖 Arc AI</h3>
-                      <p>Tap the Arc button in the bottom-right to chat, or highlight text and tap the Arc mark for focused edits.</p>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-
             {/* Undo/Redo buttons - only for editable notes */}
             {!isReadOnly && note.note_type !== "checklist" && (
               <>
@@ -335,6 +306,59 @@ const NotePage = () => {
             )}
 
 
+            <NoteMobileActions actions={mobileActions} />
+            <div className="hidden md:contents">
+            {/* Help button */}
+            {!isReadOnly && note.note_type !== "checklist" && (
+              <Dialog open={showHelp} onOpenChange={setShowHelp}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="md:order-first h-7 w-7 p-0 bg-background/40 backdrop-blur-md border border-border/20 rounded-full hover:bg-accent/15 hover:text-accent hover:border-accent/40 transition-all duration-200 shadow-sm opacity-50 hover:opacity-100"
+                    title="How to use"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle className="text-lg">How to use Arc Notes</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 text-sm text-muted-foreground">
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-1">✍️ Formatting text</h3>
+                      <p><strong>Highlight</strong> any text to bring up the format bar — bold, italic, heading, or paragraph.</p>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-1">⌨️ Slash commands</h3>
+                      <p>Type <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">/</kbd> at the start of a line to insert a heading, paragraph, or image. Use arrow keys + Enter to select.</p>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-1">🖼 Images — three ways</h3>
+                      <ul className="space-y-2 mt-1">
+                        <li><strong>Header image</strong> — Choose a cover image from Note actions on mobile, or tap the image icon in the desktop toolbar.</li>
+                        <li><strong>Inline upload</strong> — Type <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">/</kbd> → Image to upload a photo into your note body.</li>
+                        <li><strong>AI generation</strong> — Highlight text, then tap the paintbrush in the format bar to generate an image. Also available through <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">/</kbd> → Generate Image.</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-1">↕️ Moving images</h3>
+                      <p>Hover or tap an image to reveal arrow buttons — move it up or down between text blocks.</p>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-1">↩️ Undo / Redo</h3>
+                      <p>Use the ↩ ↪ buttons in the header, or <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">⌘Z</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">⌘⇧Z</kbd>.</p>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-1">🤖 Arc AI</h3>
+                      <p>Tap the Arc button in the bottom-right to chat, or highlight text and tap the Arc mark for focused edits.</p>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
+
             {/* Show people icon for owned notes (to share) or shared notes (to manage) */}
             {(note.isOwnedByUser || (note.isSharedWithUser && !note.isOwnedByUser)) && (
               <Button
@@ -352,11 +376,12 @@ const NotePage = () => {
               noteId={note.id}
               onImageSet={handleFeaturedImageSet}
               hasImage={!!note.featured_image}
+              pickerRef={pickerRef}
             />
 
-            <ExportMenu note={note} onShare={handleShare} />
+            <ExportMenu note={note} onShare={handleShare} pdfExportRef={pdfExportRef} />
 
-            <AlertDialog>
+            <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
               <AlertDialogTrigger asChild>
                 <Button
                   variant="ghost"
@@ -397,6 +422,7 @@ const NotePage = () => {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            </div>
           </div>
         </div>
       </header>
@@ -410,6 +436,7 @@ const NotePage = () => {
             onNoteSaved={handleNoteSaved}
             onAIContentReplace={(replacementFn) => setAiReplacementFunction(() => replacementFn)}
             aiEnabled={preferences.aiEnabled}
+            flushBeforeNavigateRef={flushBeforeNavigateRef}
           />
         )}
       </div>
@@ -429,6 +456,7 @@ const NotePage = () => {
 
     </div>
 
+      <NoteMobileDock onNavigate={leaveNote} />
       {/* Arc AI Panel - outside transform context so position:fixed works correctly */}
       {preferences.aiEnabled && <ArcPanel
         noteId={note.id}

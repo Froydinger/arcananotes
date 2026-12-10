@@ -1,10 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { NotebookTabs, Lightbulb, Settings } from 'lucide-react';
+import { appNavigationItems } from './navigationItems';
+import { useMobileKeyboardOpen } from '@/hooks/useMobileKeyboardOpen';
 import { useNotes } from '@/contexts/NoteContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useSidebar } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
 import { CreateNoteMenu } from '@/components/notes/CreateNoteMenu';
 import { NoteType } from "@/types/sharing";
 
@@ -14,27 +14,7 @@ export function BottomNav() {
   const { addNote, setCurrentNote } = useNotes();
   const isMobile = useIsMobile();
   const { state, toggleSidebar } = useSidebar();
-  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
-
-  // Detect keyboard open/close on mobile
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.visualViewport) return;
-
-    const handleResize = () => {
-      // When keyboard opens, visual viewport height is smaller than window height
-      const viewportHeight = window.visualViewport?.height || window.innerHeight;
-      const windowHeight = window.innerHeight;
-
-      // If viewport is significantly smaller (more than 150px), keyboard is likely open
-      setIsKeyboardOpen(windowHeight - viewportHeight > 150);
-    };
-
-    window.visualViewport.addEventListener('resize', handleResize);
-
-    return () => {
-      window.visualViewport?.removeEventListener('resize', handleResize);
-    };
-  }, []);
+  const isKeyboardOpen = useMobileKeyboardOpen();
 
   const isActive = (path: string) => {
     if (path === '/home') {
@@ -57,24 +37,14 @@ export function BottomNav() {
     }
   };
 
-  // Dynamic nav items based on AI button visibility
-  const leftNavItems = [
-    { path: '/home', icon: NotebookTabs, label: 'Notes' },
-  ];
-
-  const rightNavItems = [
-    { path: '/prompts', icon: Lightbulb, label: 'Ideas' },
-    { path: '/settings', icon: Settings, label: 'Settings' },
-  ];
-
   const isNotePage = location.pathname.startsWith('/note/');
 
   return (
     <>
       {/* Mobile Bottom Navigation */}
-      <nav className={cn(
+      {!isNotePage && <nav className={cn(
         "fixed bottom-0 left-0 right-0 z-50 md:hidden transition-transform duration-300 overflow-visible pointer-events-none [&_button]:pointer-events-auto",
-        (isKeyboardOpen || isNotePage) && "translate-y-full"
+        isKeyboardOpen && "translate-y-full"
       )}>
         <div aria-hidden="true" className="arc-mobile-dock-scrim absolute inset-x-0 bottom-0" />
         {/* Navigation Items - Left aligned */}
@@ -82,7 +52,7 @@ export function BottomNav() {
         {/* Navigation items */}
 
         {/* Other nav items */}
-        {[...leftNavItems, ...rightNavItems].map((item) => (
+        {appNavigationItems.map((item) => (
           <button
             key={item.path}
             onClick={() => navigate(item.path)}
@@ -99,7 +69,7 @@ export function BottomNav() {
           </button>
         ))}
         </div>
-      </nav>
+      </nav>}
 
       {/* Desktop Left Sidebar */}
       <nav className="hidden md:flex fixed left-0 top-0 bottom-0 z-50 flex-col items-center gap-4 py-6 px-3 bg-background/60 backdrop-blur-md border-r border-border/30 pwa-sidebar-safe">
@@ -108,7 +78,7 @@ export function BottomNav() {
         <div className="w-full h-px bg-border/30 my-2" />
 
         {/* Navigation icons */}
-        {[...leftNavItems, ...rightNavItems].map((item) => (
+        {appNavigationItems.map((item) => (
           <button
             key={item.path}
             onClick={() => navigate(item.path)}

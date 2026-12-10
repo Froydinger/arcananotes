@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useImperativeHandle } from 'react';
 import { NOTE_IMAGE_LINK_SECONDS } from '@/lib/noteImageUrls';
 import { Button } from '@/components/ui/button';
 import { ImagePlus } from 'lucide-react';
@@ -14,9 +14,10 @@ interface FeaturedImageUploadProps {
   noteId: string;
   onImageSet: (url: string) => void;
   hasImage: boolean;
+  pickerRef?: React.Ref<() => void>;
 }
 
-export function FeaturedImageUpload({ noteId, onImageSet, hasImage }: FeaturedImageUploadProps) {
+export function FeaturedImageUpload({ noteId, onImageSet, hasImage, pickerRef }: FeaturedImageUploadProps) {
   const { user } = useAuth();
   const [isUploading, setIsUploading] = useState(false);
   const [showCrop, setShowCrop] = useState(false);
@@ -25,6 +26,7 @@ export function FeaturedImageUpload({ noteId, onImageSet, hasImage }: FeaturedIm
   const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
   const imgRef = useRef<HTMLImageElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(pickerRef, () => () => fileInputRef.current?.click(), []);
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

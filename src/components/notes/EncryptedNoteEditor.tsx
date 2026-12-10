@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, ChevronLeft, Redo2, Trash, Undo2 } from 'lucide-react';
+import { Lock, LockOpen, ChevronLeft, Redo2, Trash, Undo2 } from 'lucide-react';
 import { useNotes, type Note } from '@/contexts/NoteContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,9 @@ import { noteButtonClass, noteHeaderClass } from './noteChrome';
 import NoteEditor from './NoteEditor';
 import ChecklistEditor from './ChecklistEditor';
 import { ArcPanel } from './ArcPanel';
+import { NoteMobileActions, type NoteMobileAction } from './NoteMobileActions';
+import { NoteMobileDock } from '@/components/layout/NoteMobileDock';
+import type { AppNavigationPath } from '@/components/layout/navigationItems';
 
 type Action = 'save' | 'lock' | 'leave' | 'remove';
 
@@ -28,6 +31,7 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
   const [status, setStatus] = useState<'saved' | 'pending' | 'saving' | 'failed'>('saved');
   const [error, setError] = useState('');
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const session = useRef<{ key: CryptoKey; payload: EncryptedNote; updatedAt: string } | null>(null);
   const draft = useRef<PrivateNote | null>(null);
   const dirty = useRef(false);
@@ -149,7 +153,7 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
     return () => document.removeEventListener('keydown', keydown, true);
   }, [applyHistory, note.note_type, seed]);
 
-  const finish = useCallback(async (action: Action) => {
+  const finish = useCallback(async (action: Action, destination: AppNavigationPath = '/home') => {
     if (terminal.current || !session.current) return false;
     terminal.current = true;
     setBusy(true);
@@ -171,7 +175,7 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
         if (unlockError) throw unlockError;
       }
       clearSession();
-      if (action === 'leave') navigate('/home');
+      if (action === 'leave') navigate(destination);
       // Other views see only the locked record (or the explicitly unprotected version).
       await syncNotes();
       return true;
@@ -226,8 +230,8 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
     else navigate('/home');
   };
 
-  const deleteButton = <AlertDialog>
-    <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className={noteButtonClass + ' text-destructive'} disabled={busy} aria-label="Delete locked note"><Trash className="h-5 w-5" /></Button></AlertDialogTrigger>
+  const deleteButton = <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+    <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className={noteButtonClass + ' hidden text-destructive md:inline-flex'} disabled={busy} aria-label="Delete locked note"><Trash className="h-5 w-5" /></Button></AlertDialogTrigger>
     <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete locked note?</AlertDialogTitle><AlertDialogDescription>No PIN is needed. This permanently deletes the note and cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={async () => {
       setBusy(true);
       terminal.current = true;
@@ -251,6 +255,14 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
     setEditorVersion(version => version + 1);
   };
 
+  const mobileActions: NoteMobileAction[] = [
+    ...(seed ? [
+      { label: 'Lock now', icon: Lock, onSelect: () => void finish('lock') },
+      { label: 'Remove PIN lock…', icon: LockOpen, onSelect: () => setRemoveOpen(true) },
+    ] : []),
+    { label: 'Delete locked note', icon: Trash, onSelect: () => setDeleteOpen(true), destructive: true },
+  ];
+
   const regularEditorNote = seed ? { ...note, title: seed.title, content: seed.content, featured_image: undefined } : null;
 
   return <div className="min-h-[100dvh] md:pl-20">
@@ -264,11 +276,12 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
             <Button variant="ghost" size="sm" className={noteButtonClass} aria-label="Redo" disabled={busy || !canRedo} onClick={() => applyHistory('redo')}><Redo2 className="h-5 w-5" /></Button>
           </>}
           {seed && <DropdownMenu><DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className={noteButtonClass} aria-label="PIN lock options" disabled={busy}><Lock className="h-5 w-5 text-lock-gold" /></Button>
+            <Button variant="ghost" size="sm" className={noteButtonClass + ' hidden md:inline-flex'} aria-label="PIN lock options" disabled={busy}><Lock className="h-5 w-5 text-lock-gold" /></Button>
           </DropdownMenuTrigger><DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => void finish('lock')}>Lock now</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setRemoveOpen(true)}>Remove PIN lock…</DropdownMenuItem>
           </DropdownMenuContent></DropdownMenu>}
+          <NoteMobileActions actions={mobileActions} disabled={busy} />
           {deleteButton}
         </div>
       </div>
@@ -287,6 +300,7 @@ export function EncryptedNoteEditor({ note, aiEnabled = true }: { note: Note; ai
       {note.note_type === 'checklist'
         ? <ChecklistEditor key={editorVersion} note={regularEditorNote} privateItems={seed.items} onPrivateChange={change} privateBusy={busy} />
         : <NoteEditor key={editorVersion} note={regularEditorNote} onPrivateChange={change} privateBusy={busy} aiEnabled={aiEnabled} />}
+      <NoteMobileDock disabled={busy} onNavigate={path => void finish('leave', path)} />
       {aiEnabled && !busy && arcDraft && <ArcPanel
         ephemeral
         noteTitle={arcDraft.title}

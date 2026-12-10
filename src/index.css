@@ -1567,6 +1567,12 @@ html[data-title-font="mono"] .note-editor h6 {
     /* Center the 56px hit target on the same line as the 48px nav buttons. */
     bottom: calc(max(1.25rem, env(safe-area-inset-bottom, 0px)) - 0.25rem);
   }
+  .arc-note-dock-trigger {
+    bottom: calc(max(1.25rem, env(safe-area-inset-bottom, 0px)) + 0.125rem);
+  }
+  .arc-mobile-dock-scrim.arc-note-dock-scrim {
+    height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 

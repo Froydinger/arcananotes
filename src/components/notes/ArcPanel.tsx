@@ -8,7 +8,6 @@ import rehypeSanitize from 'rehype-sanitize';
 import { toast } from '@/components/ui/sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { sanitizeForDisplay, sanitizePrivateNoteContent } from '@/lib/sanitization';
 import { NOTE_TEMPLATES, getNoteTemplate } from '@/lib/noteTemplates';
@@ -59,8 +58,6 @@ const htmlToPlainText = (html: string): string => {
 
 export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainText, ephemeral = false, onContentReplace, onTitleReplace, onCreateNote, onCreateChecklist }: ArcPanelProps) {
   const { user } = useAuth();
-  const location = useLocation();
-  const isNotePage = location.pathname.startsWith('/note/');
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -588,8 +585,6 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
 
   return createPortal(
     <>
-      {/* Note pages hide the mobile nav, so the launcher supplies its own fade. */}
-      {isNotePage && !isOpen && <div aria-hidden="true" className="arc-mobile-dock-scrim fixed inset-x-0 bottom-0 z-[49] md:hidden" />}
       {/* FAB Button */}
       {!isOpen && (
         <button
