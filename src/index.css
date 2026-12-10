@@ -1551,3 +1551,11 @@ html[data-title-font="mono"] .note-editor h6 {
     bottom: calc(max(1.25rem, env(safe-area-inset-bottom, 0px)) - 0.25rem);
   }
 }
+
+
+/* The feed uses document scrolling. The pull gesture translates these wrappers,
+   but their default overflow clips the first card and control focus outlines. */
+.arc-notes-refresh.ptr,
+.arc-notes-refresh.ptr > .ptr__children {
+  overflow: visible !important;
+}

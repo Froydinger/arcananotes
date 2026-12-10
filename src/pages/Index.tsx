@@ -265,12 +265,12 @@ const Index = () => {
   // Scrollable content - wrapped in PullToRefresh on mobile
   const scrollableContent = (
     <div
-      className="px-4 pb-4 md:px-8 animate-fade-in"
+      className="px-4 pt-3 pb-4 md:px-8 md:pt-0 animate-fade-in"
       style={{ animationDelay: "0.05s", animationFillMode: "both" }}
       onClick={() => setSelectedNoteId(null)}
     >
       {showSearch && (
-        <div data-search-container className="relative mb-6 pt-2 animate-in fade-in duration-200">
+        <div data-search-container className="relative mb-6 animate-in fade-in duration-200">
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -372,7 +372,7 @@ const Index = () => {
     <div className="min-h-full md:pl-20">
       {header}
       {isMobile ? (
-        <PullToRefresh onRefresh={handleRefresh} pullingContent="">
+        <PullToRefresh className="arc-notes-refresh" onRefresh={handleRefresh} pullingContent="">
           {scrollableContent}
         </PullToRefresh>
       ) : (
