@@ -55,7 +55,7 @@ export default function LanderPage() {
       >
         <div className="flex items-center justify-between px-4 py-3 md:px-8 max-w-7xl mx-auto">
           <div className="flex items-center gap-2">
-            <ArchieAvatar className="h-6 w-6" />
+            <FaceGrinning aria-hidden="true" className="h-5 w-5 shrink-0 text-foreground" />
             <span className="font-display text-lg text-foreground tracking-tight">Arc Notes</span>
           </div>
           <div className="flex items-center gap-4">
@@ -84,7 +84,7 @@ export default function LanderPage() {
       {/* Top Navigation */}
       <nav className="relative z-50 flex items-center justify-between px-4 py-4 md:px-8 max-w-7xl mx-auto pwa-safe-top">
         <div className="flex items-center gap-2.5">
-          <ArchieAvatar className="h-8 w-8" />
+          <FaceGrinning aria-hidden="true" className="h-6 w-6 shrink-0 text-foreground" />
           <span className="font-display text-xl text-foreground tracking-tight">
             Arc Notes<span className="text-xs text-muted-foreground ml-0.5 -mt-1 align-super">™</span>
           </span>
@@ -143,8 +143,8 @@ export default function LanderPage() {
       {/* Hero */}
       <main className="relative z-10 pt-4 pb-20 px-6 max-w-7xl mx-auto flex flex-col items-center">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="mb-8 flex justify-center">
-            <ArchieAvatar className="h-20 w-20 shadow-glow-sm md:h-24 md:w-24" />
+          <div className="mb-6 flex justify-center md:mb-8">
+            <FaceGrinning aria-hidden="true" className="h-12 w-12 text-foreground md:h-16 md:w-16" strokeWidth={1.65} />
           </div>
 
           <h1 className="font-display text-5xl md:text-7xl text-foreground tracking-tight mb-6 leading-tight">

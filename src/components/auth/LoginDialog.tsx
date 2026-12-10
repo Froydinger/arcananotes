@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
-import arcNotesLogo from '@/assets/arc-notes-logo.png.asset.json';
+import { FaceGrinning } from '@/components/notes/arcFaceIcons';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,7 +97,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[460px] overflow-hidden border-0 bg-transparent p-0 shadow-none [&>button]:hidden">
+      <DialogContent showCloseButton={false} className="sm:max-w-[460px] overflow-hidden border-0 bg-transparent p-0 shadow-none">
         <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-card/90 shadow-2xl backdrop-blur-xl">
           <div className="absolute inset-0 bg-gradient-to-br from-card/95 via-card/90 to-background/95" />
           <div className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-accent/15 blur-3xl" />
@@ -113,11 +113,9 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
               <X className="h-4 w-4" />
             </button>
 
-            <div className="mb-8 pr-10 text-center">
+            <div className="mb-8 text-center">
               <div className="mb-4 flex justify-center">
-                <div className="flex h-16 w-16 items-center justify-center">
-                  <img src={arcNotesLogo.url} alt="Arc Notes" width={1024} height={1024} className="h-16 w-16 object-contain" />
-                </div>
+                <FaceGrinning aria-hidden="true" className="h-12 w-12 text-foreground" strokeWidth={1.65} />
               </div>
               <DialogTitle className="font-display text-3xl text-foreground">
                 Arc Notes<span className="ml-1 align-super text-xs text-muted-foreground">™</span>
