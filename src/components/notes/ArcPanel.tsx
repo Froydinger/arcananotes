@@ -8,10 +8,10 @@ import rehypeSanitize from 'rehype-sanitize';
 import { toast } from '@/components/ui/sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { cn } from '@/lib/utils';
 import { sanitizeForDisplay, sanitizePrivateNoteContent } from '@/lib/sanitization';
 import { NOTE_TEMPLATES, getNoteTemplate } from '@/lib/noteTemplates';
 import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
+import { FaceSlightlySmiling } from './arcFaceIcons';
 import arcMascotPencil from '@/assets/arc-mascot-pencil.png.asset.json';
 import { parseArcEdits, applySurgicalEdit, applySurgicalEdits, type ArcEdit } from '@/lib/surgicalEdit';
 
@@ -588,20 +588,14 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
       {/* FAB Button */}
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className={cn(
-            "arc-launcher fixed right-5 z-[60] group flex h-14 w-14 items-center justify-center md:bottom-5"
-          )}
+          className="arc-launcher group fixed right-5 z-[60] grid h-14 w-14 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5"
           aria-label="Chat with Arc"
         >
-          <img
-            src={arcAiLogo.url}
-            alt="Arc AI"
-            width={768}
-            height={768}
-            className="h-12 w-12 object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-            style={{ filter: 'drop-shadow(0 4px 16px hsla(var(--accent) / 0.25))' }}
-          />
+          <span className="grid h-11 w-11 place-items-center rounded-full border border-border/40 bg-background/75 text-foreground shadow-sm backdrop-blur-md transition-colors group-hover:bg-accent/15">
+            <FaceSlightlySmiling aria-hidden="true" className="h-5 w-5" />
+          </span>
         </button>
       )}
 

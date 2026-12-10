@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Heading1, Type, Bold, Italic, Quote, Paintbrush, GripHorizontal } from 'lucide-react';
-import arcAiLogo from '@/assets/arc-ai-logo.png.asset.json';
+import { FaceSlightlySmilingPlus } from './arcFaceIcons';
 import { ArcInlineEditor } from './ArcInlineEditor';
 
 export type FormatType = 'p' | 'h1' | 'bold' | 'italic' | 'quote';
@@ -406,8 +406,17 @@ export const FloatingFormatBar: React.FC<FloatingFormatBarProps> = ({
       {onOpenArc && (
         <>
           <div className="w-px h-6 bg-border/50 mx-0.5" />
-          <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-full" onMouseDown={(e) => { e.preventDefault(); onOpenArc(); }} title="Edit with Arc">
-            <img src={arcAiLogo.url} alt="Arc AI" className="h-5 w-5 rounded-full object-contain" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 p-0 rounded-full"
+            onMouseDown={(e) => { e.preventDefault(); onOpenArc(); }}
+            onClick={(e) => { if (e.detail === 0) onOpenArc(); }}
+            title="Edit with Arc"
+            aria-label="Edit with Arc"
+          >
+            <FaceSlightlySmilingPlus aria-hidden="true" className="h-5 w-5" />
           </Button>
         </>
       )}

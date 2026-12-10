@@ -123,7 +123,10 @@ describe('the regular editor behind the PIN gate', () => {
     const editor = await screen.findByLabelText('Note content');
     editor.innerHTML = '<p>Uncommitted draft text</p>';
     fireEvent.input(editor);
-    fireEvent.click(screen.getByRole('button', { name: 'Chat with Arc' }));
+    const launcher = screen.getByRole('button', { name: 'Chat with Arc' });
+    expect(launcher.querySelector('.lucide-face-slightly-smiling')).toBeInTheDocument();
+    expect(launcher.querySelector('img')).not.toBeInTheDocument();
+    fireEvent.click(launcher);
     expect(screen.queryByTitle('Chat history')).not.toBeInTheDocument();
     expect(fakes.request).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Improve Writing' }));
@@ -162,7 +165,9 @@ describe('the regular editor behind the PIN gate', () => {
     selection.removeAllRanges();
     selection.addRange(range);
     fireEvent(document, new Event('selectionchange'));
-    fireEvent.mouseDown(await screen.findByTitle('Edit with Arc'));
+    const inlineButton = await screen.findByRole('button', { name: 'Edit with Arc' });
+    expect(inlineButton.querySelector('.lucide-face-slightly-smiling-plus')).toBeInTheDocument();
+    fireEvent.mouseDown(inlineButton);
     expect(fakes.request).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^Improve$/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
