@@ -22,7 +22,7 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import arcNotesLogo from "@/assets/arc-notes-logo.png.asset.json";
+import { SupportButton } from "@/components/layout/SupportButton";
 import {
   LogOut,
   User,
@@ -200,24 +200,14 @@ const SettingsPage = () => {
         {/* Mobile layout - matches desktop */}
         <div className="md:hidden">
           <div className="flex items-center justify-end">
-            <button
-              onClick={() => setShowSupportDialog(true)}
-              className="h-11 w-11 rounded-full bg-background/60 backdrop-blur-md border border-border/30 hover:bg-secondary/80 transition-all duration-200 shadow-sm glass-shimmer flex items-center justify-center"
-            >
-              <img src={arcNotesLogo.url} alt="Arc Notes" className="h-5 w-5" />
-            </button>
+            <SupportButton onClick={() => setShowSupportDialog(true)} />
           </div>
         </div>
 
         {/* Desktop layout */}
         <div className="hidden md:block">
           <div className="flex items-center justify-end">
-            <button
-              onClick={() => setShowSupportDialog(true)}
-              className="h-11 w-11 rounded-full bg-background/60 backdrop-blur-md border border-border/30 hover:bg-secondary/80 transition-all duration-200 shadow-sm glass-shimmer flex items-center justify-center"
-            >
-              <img src={arcNotesLogo.url} alt="Arc Notes" className="h-5 w-5" />
-            </button>
+            <SupportButton onClick={() => setShowSupportDialog(true)} />
           </div>
         </div>
       </header>
