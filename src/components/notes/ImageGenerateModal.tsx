@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -163,14 +163,16 @@ export function ImageGenerateModal({ isOpen, onClose, onImageGenerated, initialP
   const isGenerating = phase === "generating" || phase === "editing-generating";
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="w-[95vw] max-w-md p-0 gap-0 overflow-hidden border-border/40 mx-auto [&>button]:hidden bg-background/95 backdrop-blur-xl">
+    <Dialog open={isOpen} onOpenChange={open => { if (!open) handleClose(); }}>
+      <DialogContent showCloseButton={false} className="w-[95vw] max-w-md p-0 gap-0 overflow-hidden border-border/40 mx-auto bg-background/95 backdrop-blur-xl">
         <div className="flex flex-col max-h-[85vh] overflow-hidden">
           {/* Header with animated gradient line */}
           <div className="relative">
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-60 animate-pulse" />
             <div className="px-5 pt-5 pb-3">
               <button
+                type="button"
+                aria-label="Close image dialog"
                 onClick={handleClose}
                 className="absolute right-3 top-3 rounded-full p-2 hover:bg-accent/15 hover:text-accent transition-all duration-200 z-10"
               >
@@ -183,14 +185,14 @@ export function ImageGenerateModal({ isOpen, onClose, onImageGenerated, initialP
                   <div className="absolute inset-0 rounded-xl bg-accent/5 animate-pulse" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-foreground">
+                  <DialogTitle className="text-base font-semibold text-foreground">
                     {phase === "editing" || phase === "editing-generating" ? "Edit Image" : "Generate Image"}
-                  </h2>
-                  <p className="text-[11px] text-muted-foreground">
+                  </DialogTitle>
+                  <DialogDescription className="text-[11px] text-muted-foreground">
                     {phase === "editing" || phase === "editing-generating"
                       ? "Describe what to change"
                       : "AI-powered image creation"}
-                  </p>
+                  </DialogDescription>
                 </div>
               </div>
             </div>
