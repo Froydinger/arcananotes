@@ -31,7 +31,7 @@ async function urlToBlob(url: string): Promise<Blob> {
   const allowedHost = new URL(Deno.env.get("SUPABASE_URL")!).hostname;
   let host = "";
   try { host = new URL(url).hostname; } catch { /* invalid */ }
-  if (host !== allowedHost) throw new Error("Source image must be stored in Arc Notes");
+  if (host !== allowedHost) throw new Error("Source image must be stored in Notiv");
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not fetch source image (${res.status})`);
   return await res.blob();

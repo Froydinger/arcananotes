@@ -105,7 +105,7 @@ const SettingsPage = () => {
     },
     {
       question: "Can I access my notes offline?",
-      answer: "Yes, Arc Notes works offline. Your notes are stored locally and will sync when you're back online.",
+      answer: "Yes, Notiv works offline. Your notes are stored locally and will sync when you're back online.",
     },
     {
       question: "How do I format text in my notes?",
@@ -242,7 +242,7 @@ const SettingsPage = () => {
                     <Label htmlFor="aiEnabled" className="text-sm font-medium">
                       AI Features
                     </Label>
-                    <p className="text-xs text-muted-foreground mt-1">Enable or disable Archie, the Arc Notes AI helper</p>
+                    <p className="text-xs text-muted-foreground mt-1">Enable or disable Archie, the Notiv AI helper</p>
                     <p className="text-xs text-primary mt-1 font-medium">
                       Current: {preferences.aiEnabled ? "Enabled" : "Disabled"}
                     </p>
@@ -267,7 +267,7 @@ const SettingsPage = () => {
               <div className="bg-card rounded-lg p-4 border border-accent/20">
                 <h2 className="text-lg font-medium mb-3 font-serif flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-accent" />
-                  Arc Notes
+                  Notiv
                 </h2>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
@@ -363,10 +363,10 @@ const SettingsPage = () => {
             </div>
 
             <div className="bg-card rounded-lg p-4 border">
-              <h2 className="text-lg font-medium mb-3 font-serif">About Arc Notes</h2>
+              <h2 className="text-lg font-medium mb-3 font-serif">About Notiv</h2>
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Arc Notes - "Write What You Love" is a minimalist notes app focused on creative expression and
+                  Notiv - "Write What You Love" is a minimalist notes app focused on creative expression and
                   passionate writing.
                 </p>
                 <p className="text-xs text-muted-foreground">Version 4.0.1</p>
@@ -376,11 +376,11 @@ const SettingsPage = () => {
             <div className="bg-card rounded-lg p-4 border">
               <h2 className="text-lg font-medium mb-3 font-serif flex items-center gap-2">
                 <Heart className="h-5 w-5 text-pink-500" fill="#e91e63" />
-                Support Arc Notes
+                Support Notiv
               </h2>
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Enjoying Arc Notes? Consider supporting development to help keep the app running and add new
+                  Enjoying Notiv? Consider supporting development to help keep the app running and add new
                   features.
                 </p>
                 <button
@@ -452,10 +452,10 @@ const SettingsPage = () => {
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 justify-center">
                 <Heart className="h-5 w-5 text-accent" fill="currentColor" />
-                Support Arc Notes!
+                Support Notiv!
               </AlertDialogTitle>
               <AlertDialogDescription className="text-center">
-                Arc Notes is made with love by Win The Night. If you enjoy using Arc Notes, consider supporting
+                Notiv is made with love by Win The Night. If you enjoy using Notiv, consider supporting
                 our work!
               </AlertDialogDescription>
             </AlertDialogHeader>

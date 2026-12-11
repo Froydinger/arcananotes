@@ -31,7 +31,7 @@ export default function LanderPage() {
     {
       icon: FaceGrinning,
       title: "Meet Archie",
-      description: "The AI Helper of Arc Notes. Brainstorm, polish a passage, or get unstuck without leaving your note.",
+      description: "The AI Helper of Notiv. Brainstorm, polish a passage, or get unstuck without leaving your note.",
     },
   ];
 
@@ -56,7 +56,7 @@ export default function LanderPage() {
         <div className="flex items-center justify-between px-4 py-3 md:px-8 max-w-7xl mx-auto">
           <div className="flex items-center gap-2">
             <FaceGrinning aria-hidden="true" className="h-5 w-5 shrink-0 text-foreground" />
-            <span className="font-display text-lg text-foreground tracking-tight">Arc Notes</span>
+            <span className="font-display text-lg text-foreground tracking-tight">Notiv</span>
           </div>
           <div className="flex items-center gap-4">
             <a
@@ -69,7 +69,7 @@ export default function LanderPage() {
               href="#why"
               className="hidden md:block text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Why Arc Notes
+              Why Notiv
             </a>
             <button
               onClick={() => setShowLoginDialog(true)}
@@ -86,7 +86,7 @@ export default function LanderPage() {
         <div className="flex items-center gap-2.5">
           <FaceGrinning aria-hidden="true" className="h-6 w-6 shrink-0 text-foreground" />
           <span className="font-display text-xl text-foreground tracking-tight">
-            Arc Notes<span className="text-xs text-muted-foreground ml-0.5 -mt-1 align-super">™</span>
+            Notiv<span className="text-xs text-muted-foreground ml-0.5 -mt-1 align-super">™</span>
           </span>
         </div>
         <div className="hidden md:flex items-center gap-6">
@@ -94,7 +94,7 @@ export default function LanderPage() {
             Features
           </a>
           <a href="#why" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Why Arc Notes
+            Why Notiv
           </a>
           <button
             onClick={() => setShowLoginDialog(true)}
@@ -126,7 +126,7 @@ export default function LanderPage() {
             onClick={() => setShowMobileMenu(false)}
             className="block text-muted-foreground hover:text-foreground transition-colors"
           >
-            Why Arc Notes
+            Why Notiv
           </a>
           <button
             onClick={() => {
@@ -206,7 +206,7 @@ export default function LanderPage() {
         </div>
       </section>
 
-      {/* Why Arc Notes */}
+      {/* Why Notiv */}
       <section className="relative z-10 py-20 px-6 max-w-4xl mx-auto text-center" id="why">
         <div className="space-y-6 flex flex-col items-center mb-10">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-accent/30 to-accent/10 flex items-center justify-center shadow-glow-sm">
@@ -300,7 +300,7 @@ export default function LanderPage() {
         <div className="flex items-center justify-center gap-2 mb-2">
           <ArchieAvatar className="h-5 w-5 opacity-70" />
           <span className="font-display text-foreground/60">
-            Arc Notes<span className="text-xs text-muted-foreground/40 ml-0.5 align-super">™</span>
+            Notiv<span className="text-xs text-muted-foreground/40 ml-0.5 align-super">™</span>
           </span>
         </div>
         <div className="space-y-1">

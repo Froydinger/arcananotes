@@ -15,7 +15,7 @@ const corsHeaders = {
 }
 
 // Configuration
-const SITE_NAME = "Arc Notes - Write What You Love"
+const SITE_NAME = "Notiv - Write What You Love"
 const SENDER_DOMAIN = "notify.arcananotes.com"
 const ROOT_DOMAIN = "arcananotes.com"
 const FROM_DOMAIN = "arcananotes.com"

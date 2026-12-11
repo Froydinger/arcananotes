@@ -27,7 +27,7 @@ const TermsPage = () => {
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">1. Who you are contracting with</h2>
             <p className="text-muted-foreground">
-              These Terms govern your use of Arcana Notes ("Arcana", "the Service"), provided by{' '}
+              These Terms govern your use of Notiv ("Notiv", "the Service"), provided by{' '}
               <strong className="text-foreground">Win The Night™ Productions | Froydinger™ Design Systems</strong>{' '}
               ("the Company", "we", "us"). By creating an account or otherwise using the Service you agree to these
               Terms. If you are using the Service on behalf of an organisation, you confirm that you have authority to
@@ -38,7 +38,7 @@ const TermsPage = () => {
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">2. The Service</h2>
             <p className="text-muted-foreground">
-              Arcana is a note-taking application with optional AI-assisted writing, image generation, and editing
+              Notiv is a note-taking application with optional AI-assisted writing, image generation, and editing
               features ("Arc AI"). We grant you a limited, non-exclusive, non-transferable right to use the Service for
               your personal or internal business purposes in accordance with these Terms and your subscription plan.
             </p>
@@ -88,7 +88,7 @@ const TermsPage = () => {
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">7. Plans, payments and Merchant of Record</h2>
             <p className="text-muted-foreground">
-              Arcana offers a Free plan and a paid Pro plan (currently $6/month, billed monthly and renewing
+              Notiv offers a Free plan and a paid Pro plan (currently $6/month, billed monthly and renewing
               automatically until cancelled). Pricing, taxes, and any applicable VAT/sales tax will be shown at
               checkout. You can cancel at any time from the in-app Settings page; cancellation takes effect at the end
               of the current billing period and you retain access until then.

@@ -32,10 +32,10 @@ export default function EmptyNotesPlaceholder() {
           </div>
         )}
         <EmptyState
-          icon={() => <img src={arcNotesLogo.url} alt="Arc Notes" width={1024} height={1024} className="h-12 w-12" />}
+          icon={() => <img src={arcNotesLogo.url} alt="Notiv" width={1024} height={1024} className="h-12 w-12" />}
           title={
             <div className="flex items-center justify-center">
-              Welcome to Arc Notes<span className="text-xs text-muted-foreground ml-0.5 -mt-1">™</span>
+              Welcome to Notiv<span className="text-xs text-muted-foreground ml-0.5 -mt-1">™</span>
             </div>
           }
           description="Take a sec to jot down your thoughts."

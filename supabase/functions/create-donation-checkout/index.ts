@@ -38,7 +38,7 @@ async function createDonationCheckout(options: {
     line_items: [{
       price_data: {
         currency: "usd",
-        product_data: { name: "Support Arc Notes" },
+        product_data: { name: "Support Notiv" },
         unit_amount: options.amountInCents,
       },
       quantity: 1,
@@ -46,7 +46,7 @@ async function createDonationCheckout(options: {
     mode: "payment",
     ui_mode: "embedded_page",
     return_url: options.returnUrl,
-    payment_intent_data: { description: "Support Arc Notes" },
+    payment_intent_data: { description: "Support Notiv" },
     ...(options.customerEmail && { customer_email: options.customerEmail }),
   });
   return session.client_secret;

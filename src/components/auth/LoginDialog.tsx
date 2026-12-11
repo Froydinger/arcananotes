@@ -118,7 +118,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
                 <FaceGrinning aria-hidden="true" className="h-12 w-12 text-foreground" strokeWidth={1.65} />
               </div>
               <DialogTitle className="font-display text-3xl text-foreground">
-                Arc Notes<span className="ml-1 align-super text-xs text-muted-foreground">™</span>
+                Notiv<span className="ml-1 align-super text-xs text-muted-foreground">™</span>
               </DialogTitle>
               <DialogDescription className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
                 {copy.description}

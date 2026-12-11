@@ -242,7 +242,7 @@ const NotePage = () => {
     { label: 'Export as PDF', icon: Download, onSelect: () => void pdfExportRef.current?.() },
     ...(!isReadOnly ? [{ label: note.featured_image ? 'Change cover image' : 'Add cover image', icon: ImagePlus, onSelect: () => pickerRef.current?.() }] : []),
     ...(canManageSharing ? [{ label: note.isOwnedByUser ? 'Collaborate' : 'Manage sharing', icon: Users, onSelect: () => setShowShareManager(true) }] : []),
-    ...(!isReadOnly && note.note_type !== 'checklist' ? [{ label: 'How to use Arc Notes', icon: HelpCircle, onSelect: () => setShowHelp(true) }] : []),
+    ...(!isReadOnly && note.note_type !== 'checklist' ? [{ label: 'How to use Notiv', icon: HelpCircle, onSelect: () => setShowHelp(true) }] : []),
     { label: deleteLabel, icon: Trash, onSelect: () => setShowDelete(true), destructive: true },
   ];
 
@@ -323,7 +323,7 @@ const NotePage = () => {
                 </DialogTrigger>
                 <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle className="text-lg">How to use Arc Notes</DialogTitle>
+                    <DialogTitle className="text-lg">How to use Notiv</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 text-sm text-muted-foreground">
                     <div>
@@ -351,7 +351,7 @@ const NotePage = () => {
                       <p>Use the ↩ ↪ buttons in the header, or <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">⌘Z</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono">⌘⇧Z</kbd>.</p>
                     </div>
                     <div>
-                      <h3 className="font-semibold text-foreground mb-1">Archie, the AI Helper of Arc Notes</h3>
+                      <h3 className="font-semibold text-foreground mb-1">Archie, the AI Helper of Notiv</h3>
                       <p>Tap the Archie button in the bottom-right to chat, or highlight text and tap the smile-plus icon for focused edits.</p>
                     </div>
                   </div>

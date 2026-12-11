@@ -27,10 +27,10 @@ const PrivacyPage = () => {
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">1. Who we are</h2>
             <p className="text-muted-foreground">
-              Arcana Notes ("Arcana", "we", "us") is operated by{' '}
+              Notiv ("Notiv", "we", "us") is operated by{' '}
               <strong className="text-foreground">Win The Night™ Productions | Froydinger™ Design Systems</strong>{' '}
               ("the Company"). The Company is the data controller responsible for personal data processed through the
-              Arcana service.
+              Notiv service.
             </p>
           </section>
 

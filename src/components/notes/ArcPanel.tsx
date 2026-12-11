@@ -199,7 +199,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
     if (request.current) return;
     const userMsg: Message = { role: 'user', content: userMessage };
     if (/^(who are you|what(?:'s| is) your name|what should i call you)[?!.*]*$/i.test(userMessage.trim().replace(/’/g, "'"))) {
-      const intro: Message = { role: 'assistant', content: 'I’m Archie, the AI Helper of Arc Notes.', kind: 'identity' };
+      const intro: Message = { role: 'assistant', content: 'I’m Archie, the AI Helper of Notiv.', kind: 'identity' };
       const conversation = [...messages, userMsg, intro];
       setMessages(conversation);
       void saveConversation(conversation, activeConvoId).then(loadConversations).catch(() => {});
@@ -640,7 +640,7 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
                   </span>
                   {!showHistory && (
                     <span className="text-[10px] leading-none text-muted-foreground">
-                      AI Helper of Arc Notes
+                      AI Helper of Notiv
                     </span>
                   )}
                 </div>

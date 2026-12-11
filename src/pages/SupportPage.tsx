@@ -36,7 +36,7 @@ export default function SupportPage() {
             <Heart className="h-10 w-10 mx-auto text-accent" fill="currentColor" />
             <h1 className="text-2xl font-medium font-serif">Thank you</h1>
             <p className="text-muted-foreground">
-              Your support keeps Arc Notes free for everyone. It genuinely means a lot.
+              Your support keeps Notiv free for everyone. It genuinely means a lot.
             </p>
             <Button onClick={() => navigate("/home")}>Back to my notes</Button>
           </div>
@@ -45,10 +45,10 @@ export default function SupportPage() {
             <div className="space-y-2 mb-8">
               <h1 className="text-2xl font-medium font-serif flex items-center gap-2">
                 <Heart className="h-5 w-5 text-accent" fill="currentColor" />
-                Support Arc Notes
+                Support Notiv
               </h1>
               <p className="text-muted-foreground text-sm">
-                Arc Notes is free, with everything unlocked and no ads. If it's useful to you and
+                Notiv is free, with everything unlocked and no ads. If it's useful to you and
                 you'd like to chip in toward the running costs, you can do that here. Totally
                 optional, and nothing changes in the app either way.
               </p>

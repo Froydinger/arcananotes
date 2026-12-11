@@ -115,10 +115,10 @@ export function AppSidebar() {
     >
       <SidebarHeader className="flex flex-row items-center justify-between px-5 py-5 gap-0 apple-pwa-sidebar-header">
         <div className={`flex items-center space-x-3 flex-1 ${state === "collapsed" ? "justify-center" : ""}`}>
-          <img src={arcNotesLogo.url} alt="Arc Notes" width={1024} height={1024} className="h-8 w-8 rounded-lg" />
+          <img src={arcNotesLogo.url} alt="Notiv" width={1024} height={1024} className="h-8 w-8 rounded-lg" />
           {state !== "collapsed" && (
             <div className="flex items-center">
-              <h1 className="text-xl font-display font-medium tracking-tight dynamic-title-font">Arc Notes</h1>
+              <h1 className="text-xl font-display font-medium tracking-tight dynamic-title-font">Notiv</h1>
               <span className="text-[10px] text-muted-foreground ml-0.5 -mt-2 font-medium">TM</span>
             </div>
           )}

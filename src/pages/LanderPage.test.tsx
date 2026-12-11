@@ -7,7 +7,7 @@ vi.mock('@/components/auth/LoginDialog', () => ({ LoginDialog: () => null }));
 it('introduces Archie and uses the grin in the landing page demo', () => {
   render(<LanderPage />);
   expect(screen.getByText('Meet Archie')).toBeInTheDocument();
-  expect(screen.getByText(/The AI Helper of Arc Notes/)).toBeInTheDocument();
+  expect(screen.getByText(/The AI Helper of Notiv/)).toBeInTheDocument();
   expect(screen.getByText('Archie')).toBeInTheDocument();
   expect(document.querySelectorAll('.lucide-face-grinning').length).toBeGreaterThanOrEqual(2);
   expect(document.querySelector('img[alt="Arc AI"]')).not.toBeInTheDocument();
@@ -30,5 +30,5 @@ it('uses the Archie grin in both headers, the hero, both branded buttons and the
   expect(screen.getAllByRole('button', { name: 'Get Started Free' })
     .some((button) => button.querySelector('.lucide-face-grinning'))).toBe(true);
   expect(screen.getByRole('contentinfo').querySelector('.lucide-face-grinning')).toBeInTheDocument();
-  expect(container.querySelector('img[alt="Arc Notes"], img[src*="arc-notes-logo"]')).not.toBeInTheDocument();
+  expect(container.querySelector('img[alt="Notiv"], img[src*="arc-notes-logo"]')).not.toBeInTheDocument();
 });

@@ -205,13 +205,13 @@ describe('the regular editor behind the PIN gate', () => {
     mount();
     open(pin);
     fireEvent.click(await screen.findByRole('button', { name: 'Chat with Archie' }));
-    expect(screen.getByText('AI Helper of Arc Notes')).toBeInTheDocument();
+    expect(screen.getByText('AI Helper of Notiv')).toBeInTheDocument();
     expect(document.querySelectorAll('.lucide-face-grinning')).toHaveLength(2);
     expect(document.querySelector('img[alt="Arc AI"]')).not.toBeInTheDocument();
     const box = screen.getByPlaceholderText('Message Archie...');
     fireEvent.change(box, { target: { value: 'What is your name?' } });
     fireEvent.submit(box.closest('form')!);
-    expect(await screen.findByText('I’m Archie, the AI Helper of Arc Notes.')).toBeInTheDocument();
+    expect(await screen.findByText('I’m Archie, the AI Helper of Notiv.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apply to Note' })).not.toBeInTheDocument();
     expect(fakes.request).not.toHaveBeenCalled();
     expect(fakes.rpc).not.toHaveBeenCalled();

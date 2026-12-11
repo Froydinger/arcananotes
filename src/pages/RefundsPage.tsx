@@ -27,7 +27,7 @@ const RefundsPage = () => {
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">30-day money-back guarantee</h2>
             <p className="text-muted-foreground">
-              We want you to be happy with Arcana Notes Pro. If you are not satisfied with your purchase, you can
+              We want you to be happy with Notiv Pro. If you are not satisfied with your purchase, you can
               request a full refund within <strong className="text-foreground">30 days</strong> of your order date,
               for any reason.
             </p>

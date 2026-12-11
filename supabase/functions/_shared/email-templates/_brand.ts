@@ -1,10 +1,10 @@
-// Shared brand tokens for Arc Notes auth emails.
+// Shared brand tokens for Notiv auth emails.
 // Body background MUST stay white (#ffffff) even though the app is dark-themed.
 
 export const LOGO_URL =
-  'https://arcnotes.pro/__l5e/assets-v1/1013c45b-be83-4b2c-ba62-636a80f14435/arc-blue-mascot.png'
+  'https://arcnotes.pro/arc-notes-archie-512-v1.png'
 
-export const BRAND_NAME = 'Arc Notes'
+export const BRAND_NAME = 'Notiv'
 export const PRIMARY = '#0EA5E9' // hsl(199 89% 48%)
 export const PRIMARY_FG = '#ffffff'
 export const FG = '#18181b'
@@ -40,6 +40,7 @@ export const logoWrap = {
 export const logoImg = {
   width: '56px',
   height: '56px',
+  borderRadius: '14px',
   margin: '0 auto',
   display: 'block',
 }

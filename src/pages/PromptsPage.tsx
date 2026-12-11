@@ -102,10 +102,10 @@ const PromptsPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 justify-center">
               <Heart className="h-5 w-5 text-accent" fill="currentColor" />
-              Support Arc Notes!
+              Support Notiv!
             </AlertDialogTitle>
             <AlertDialogDescription className="text-center">
-              Arc Notes is made with love by Win The Night. If you enjoy using Arc Notes, consider supporting our work!
+              Notiv is made with love by Win The Night. If you enjoy using Notiv, consider supporting our work!
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-col gap-2">
