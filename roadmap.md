@@ -42,3 +42,4 @@
 - [x] Emails use Archie icon and Notiv sender name
 - [x] New Notiv share image for links
 - [ ] Make notiv.pro the primary domain (waits on notiv.pro finishing setup; user sets it in Domains)
+- [x] Share window access list (View Only / Can Edit) shows above the window again
