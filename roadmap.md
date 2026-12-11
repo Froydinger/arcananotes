@@ -43,3 +43,4 @@
 - [x] New Notiv share image for links
 - [ ] Make notiv.pro the primary domain (waits on notiv.pro finishing setup; user sets it in Domains)
 - [x] Share window access list (View Only / Can Edit) shows above the window again
+- [x] AI search setup: rich page descriptions, FAQ data, AI crawler access, sitemap, llms.txt

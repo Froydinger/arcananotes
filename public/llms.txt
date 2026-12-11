@@ -1,0 +1,35 @@
+# Notiv
+
+> Notiv is a free note-taking app with Archie, an AI writing helper. Write notes, checklists and shopping lists, lock private notes with a PIN, and install it on iPhone, Android, Mac or PC.
+
+## Key facts
+- Price: free, all features unlocked; optional tips only
+- Mascot and AI helper: Archie
+- Platforms: web, installable on iPhone, iPad, Android, Mac, Windows
+- Support: help@noteily.app
+
+## FAQ
+
+### Is Notiv free?
+Yes. Every feature in Notiv is free for everyone, including Archie the AI helper. There is an optional tip page for people who want to support the developer.
+
+### What is Archie in Notiv?
+Archie is Notiv's AI writing helper. He can rewrite a selected sentence, make text longer or shorter, fix spelling, answer questions about a note, and generate images, while keeping your own voice.
+
+### Can I lock a note with a PIN in Notiv?
+Yes. Any note can be locked with a 6 to 12 digit PIN. Locked notes are encrypted on your device before they are saved. If you forget the PIN you can still delete the note, but it cannot be recovered.
+
+### Does Notiv have checklists and templates?
+Yes. Notiv has checklists and ready-to-fill templates for a shopping list, a travel guide, a weekly plan and meeting notes.
+
+### Can I install Notiv on my phone or computer?
+Yes. Notiv installs from the browser on iPhone, iPad, Android, Mac and Windows and opens like a regular app.
+
+### Can I share notes in Notiv?
+Yes. You can share a note with other people by email and choose whether they can only view it or can also edit it.
+
+## Pages
+- [Home](https://notiv.pro/)
+- [Support the developer](https://notiv.pro/support)
+- [Privacy](https://notiv.pro/privacy)
+- [Terms](https://notiv.pro/terms)
