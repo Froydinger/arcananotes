@@ -37,7 +37,11 @@ Deno.serve(async (req) => {
     if (n.user_id !== user.id && !sharedIds.has(n.id)) continue
     const hay = `${n.content || ''} ${n.featured_image || ''}`
     for (const m of hay.matchAll(PATH_RE)) {
-      try { paths.add(decodeURIComponent(m[1])) } catch { /* skip malformed */ }
+      try {
+        const path = decodeURIComponent(m[1])
+        // Only sign files stored in the note owner's own folder.
+        if (path.split('/')[0] === n.user_id && !path.includes('..')) paths.add(path)
+      } catch { /* skip malformed */ }
     }
   }
   if (paths.size === 0) return json({ urls: {} })
