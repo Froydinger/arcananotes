@@ -41,6 +41,23 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
   const titleSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const descriptionSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
+  const [focusItemId, setFocusItemId] = useState<string | null>(null);
+  const pendingNoteRef = useRef<{ title?: string; content?: string }>({});
+
+  useEffect(() => {
+    if (!focusItemId) return;
+    const el = document.querySelector<HTMLTextAreaElement>(`[data-checklist-input="${focusItemId}"]`);
+    if (el) { el.focus(); setFocusItemId(null); }
+  }, [focusItemId, items]);
+
+  // Save any typed-but-not-yet-saved title or note text when leaving the page
+  useEffect(() => () => {
+    if (titleSaveTimeoutRef.current) clearTimeout(titleSaveTimeoutRef.current);
+    if (descriptionSaveTimeoutRef.current) clearTimeout(descriptionSaveTimeoutRef.current);
+    const pending = pendingNoteRef.current;
+    if (Object.keys(pending).length) updateNote(note.id, pending, true);
+  }, [note.id]);
+
   const isPrivate = !!note.encrypted_payload || !!onPrivateChange;
   const isReadOnly = !!privateBusy || (isPrivate && !onPrivateChange) || (note.isSharedWithUser && note.userPermission === 'read');
 
@@ -54,8 +71,8 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
 
   // Update title when note changes
   useEffect(() => {
-    setTitle(note.title);
-    setDescription(note.content || '');
+    if (document.activeElement !== titleRef.current) setTitle(note.title);
+    if (document.activeElement !== descriptionRef.current) setDescription(note.content || '');
   }, [note.id, note.title, note.content]);
 
   // Auto-resize description textarea
@@ -126,7 +143,9 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
       clearTimeout(titleSaveTimeoutRef.current);
     }
     
+    pendingNoteRef.current.title = newTitle;
     titleSaveTimeoutRef.current = setTimeout(() => {
+      delete pendingNoteRef.current.title;
       updateNote(note.id, { title: newTitle }, true);
     }, 500);
   };
@@ -140,7 +159,9 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
       clearTimeout(descriptionSaveTimeoutRef.current);
     }
 
+    pendingNoteRef.current.content = newDescription;
     descriptionSaveTimeoutRef.current = setTimeout(() => {
+      delete pendingNoteRef.current.content;
       updateNote(note.id, { content: newDescription }, true);
     }, 500);
   };
@@ -151,7 +172,9 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
     const all = isPrivate ? itemsRef.current : items;
     const newPosition = all.length > 0 ? Math.max(...all.map(i => i.position)) + 1 : 0;
     if (isPrivate) {
-      changePrivateItems([...all, { id: String(nextId.current++), note_id: note.id, content, completed: false, position: newPosition, created_at: '', updated_at: '' }]);
+      const id = String(nextId.current++);
+      setFocusItemId(id);
+      changePrivateItems([...all, { id, note_id: note.id, content, completed: false, position: newPosition, created_at: '', updated_at: '' }]);
       return;
     }
     
@@ -167,7 +190,8 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
       .single();
 
     if (!error && data) {
-      setItems(prev => [...prev, data as ChecklistItem]);
+      setItems(prev => prev.some(i => i.id === data.id) ? prev : [...prev, data as ChecklistItem]);
+      setFocusItemId(data.id);
     }
   };
 
@@ -212,21 +236,12 @@ export default function ChecklistEditor({ note, privateItems, onPrivateChange, p
     if (e.key === 'Enter') {
       e.preventDefault();
       addItem('');
-      // Focus new item after render
-      setTimeout(() => {
-        const inputs = document.querySelectorAll('[data-checklist-input]');
-        const lastInput = inputs[inputs.length - 1] as HTMLInputElement;
-        lastInput?.focus();
-      }, 100);
     } else if (e.key === 'Backspace' && (e.target as HTMLInputElement).value === '') {
       e.preventDefault();
+      const inputs = Array.from(document.querySelectorAll<HTMLTextAreaElement>('[data-checklist-input]'));
+      const prev = inputs[index - 1] ?? inputs[index + 1];
       deleteItem(itemId);
-      // Focus previous item
-      setTimeout(() => {
-        const inputs = document.querySelectorAll('[data-checklist-input]');
-        const prevInput = inputs[Math.max(0, index - 1)] as HTMLInputElement;
-        prevInput?.focus();
-      }, 50);
+      if (prev) { prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length); }
     }
   };
 
@@ -376,9 +391,19 @@ function ChecklistItemRow({
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const pendingRef = useRef<string | null>(null);
+  const onContentChangeRef = useRef(onContentChange);
+  onContentChangeRef.current = onContentChange;
+
   useEffect(() => {
-    setLocalContent(item.content);
+    if (pendingRef.current === null && document.activeElement !== textareaRef.current) setLocalContent(item.content);
   }, [item.content]);
+
+  // Save a pending edit if the row disappears (toggled, page closed)
+  useEffect(() => () => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    if (pendingRef.current !== null) onContentChangeRef.current(pendingRef.current);
+  }, []);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -397,7 +422,9 @@ function ChecklistItemRow({
       clearTimeout(saveTimeoutRef.current);
     }
     
+    pendingRef.current = newContent;
     saveTimeoutRef.current = setTimeout(() => {
+      pendingRef.current = null;
       onContentChange(newContent);
     }, 300);
   };
@@ -429,7 +456,7 @@ function ChecklistItemRow({
       
       <textarea
         ref={textareaRef}
-        data-checklist-input
+        data-checklist-input={item.id}
         value={localContent}
         onChange={handleContentChange}
         onKeyDown={handleKeyDown}
@@ -449,8 +476,9 @@ function ChecklistItemRow({
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Delete item"
           onClick={onDelete}
-          className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive flex-shrink-0"
+          className="h-8 w-8 opacity-60 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive flex-shrink-0"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
