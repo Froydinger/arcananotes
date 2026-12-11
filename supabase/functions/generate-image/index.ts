@@ -6,8 +6,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const IMAGE_MODEL = "openai/gpt-image-2.5-flare";
-const GATEWAY = "https://ai.gateway.lovable.dev/v1";
+const IMAGE_MODEL = "gpt-image-2.6-flare";
+const GATEWAY = "https://api.openai.com/v1";
 
 // Aspect ratio -> OpenAI size (multiples of 16, within ratio/pixel constraints)
 const SIZE_BY_RATIO: Record<string, string> = {
@@ -75,8 +75,8 @@ serve(async (req) => {
       });
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const OPENAI_KEY = Deno.env.get("OPENAI_API_KEY");
+    if (!OPENAI_KEY) throw new Error("OPENAI_API_KEY is not configured");
 
     const size = SIZE_BY_RATIO[aspect_ratio] ?? "1024x1024";
     const isEdit = !!(edit_instruction && source_image_url);
@@ -92,14 +92,14 @@ serve(async (req) => {
 
       response = await fetch(`${GATEWAY}/images/edits`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}` },
+        headers: { Authorization: `Bearer ${OPENAI_KEY}` },
         body: form,
       });
     } else {
       response = await fetch(`${GATEWAY}/images/generations`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${OPENAI_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -112,7 +112,7 @@ serve(async (req) => {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => "");
-      console.error("AI gateway error:", response.status, errText);
+      console.error("OpenAI image error:", response.status, errText);
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
