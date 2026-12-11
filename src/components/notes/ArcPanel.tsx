@@ -596,11 +596,11 @@ export function ArcPanel({ noteId, noteContent = '', noteTitle = '', notePlainTe
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="arc-launcher group fixed right-5 z-[60] grid h-14 w-14 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5"
+          className="arc-launcher group fixed right-5 z-[60] grid h-16 w-16 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5"
           aria-label="Chat with Archie"
         >
-          <span className="grid h-11 w-11 place-items-center rounded-full border border-border/40 bg-background/75 text-foreground shadow-sm backdrop-blur-md transition-colors group-hover:bg-accent/15">
-            <FaceSlightlySmiling aria-hidden="true" className="h-5 w-5" />
+          <span className="grid h-14 w-14 place-items-center rounded-full border border-border/40 bg-background/75 text-foreground shadow-sm backdrop-blur-md transition-colors group-hover:bg-accent/15">
+            <FaceSlightlySmiling aria-hidden="true" className="h-7 w-7" />
           </span>
         </button>
       )}
