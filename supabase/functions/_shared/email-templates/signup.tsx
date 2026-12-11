@@ -71,7 +71,7 @@ export const SignupEmail = ({
         <Text style={footer}>
           {BRAND_NAME} ·{' '}
           <Link href={siteUrl} style={{ color: 'inherit' }}>
-            arcananotes.com
+            notiv.pro
           </Link>
         </Text>
       </Container>

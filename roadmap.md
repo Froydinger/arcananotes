@@ -41,3 +41,4 @@
 - [x] Renamed app to Notiv everywhere (pages, legal, emails, install name, share tags); Archie stays the mascot
 - [x] Emails use Archie icon and Notiv sender name
 - [x] New Notiv share image for links
+- [ ] Make notiv.pro the primary domain (waits on notiv.pro finishing setup; user sets it in Domains)

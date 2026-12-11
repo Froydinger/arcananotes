@@ -57,7 +57,7 @@ export const MagicLinkEmail = ({ confirmationUrl }: MagicLinkEmailProps) => (
             Didn't request this? Just ignore it. Your account stays put.
           </Text>
         </Section>
-        <Text style={footer}>{BRAND_NAME} · arcananotes.com</Text>
+        <Text style={footer}>{BRAND_NAME} · notiv.pro</Text>
       </Container>
     </Body>
   </Html>

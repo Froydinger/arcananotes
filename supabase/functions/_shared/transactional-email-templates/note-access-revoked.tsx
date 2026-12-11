@@ -39,7 +39,7 @@ const NoteAccessRevokedEmail = ({
         </Section>
         <Text style={footer}>
           {BRAND_NAME} ·{' '}
-          <Link href="https://arcananotes.com" style={{ color: 'inherit' }}>arcananotes.com</Link>
+          <Link href="https://notiv.pro" style={{ color: 'inherit' }}>notiv.pro</Link>
         </Text>
       </Container>
     </Body>

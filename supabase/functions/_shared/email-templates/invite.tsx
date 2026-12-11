@@ -63,7 +63,7 @@ export const InviteEmail = ({ siteUrl, confirmationUrl }: InviteEmailProps) => (
             Not expecting this? You can safely ignore it.
           </Text>
         </Section>
-        <Text style={footer}>{BRAND_NAME} · arcananotes.com</Text>
+        <Text style={footer}>{BRAND_NAME} · notiv.pro</Text>
       </Container>
     </Body>
   </Html>

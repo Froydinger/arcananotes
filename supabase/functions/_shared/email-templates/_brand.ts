@@ -2,7 +2,7 @@
 // Body background MUST stay white (#ffffff) even though the app is dark-themed.
 
 export const LOGO_URL =
-  'https://arcnotes.pro/arc-notes-archie-512-v1.png'
+  'https://notiv.pro/arc-notes-archie-512-v1.png'
 
 export const BRAND_NAME = 'Notiv'
 export const PRIMARY = '#0EA5E9' // hsl(199 89% 48%)

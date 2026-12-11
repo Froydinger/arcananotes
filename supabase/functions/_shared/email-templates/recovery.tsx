@@ -58,7 +58,7 @@ export const RecoveryEmail = ({ confirmationUrl }: RecoveryEmailProps) => (
             stays the same.
           </Text>
         </Section>
-        <Text style={footer}>{BRAND_NAME} · arcananotes.com</Text>
+        <Text style={footer}>{BRAND_NAME} · notiv.pro</Text>
       </Container>
     </Body>
   </Html>

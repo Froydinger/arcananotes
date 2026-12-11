@@ -73,7 +73,7 @@ export const EmailChangeEmail = ({
             Didn't request this change? Secure your account right away.
           </Text>
         </Section>
-        <Text style={footer}>{BRAND_NAME} · arcananotes.com</Text>
+        <Text style={footer}>{BRAND_NAME} · notiv.pro</Text>
       </Container>
     </Body>
   </Html>

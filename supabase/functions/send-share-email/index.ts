@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
   // Note details come from the server, not the caller.
   const meta = user.user_metadata || {}
-  const origin = 'https://arcnotes.pro'
+  const origin = 'https://notiv.pro'
   const templateData: Record<string, string> = {
     ownerName: String(meta.full_name || meta.name || meta.username || user.email || 'Someone').slice(0, 200),
     noteTitle: String(note.title || 'a note').slice(0, 300),

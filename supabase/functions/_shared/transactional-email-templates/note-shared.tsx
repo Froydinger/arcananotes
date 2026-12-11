@@ -21,7 +21,7 @@ const NoteSharedEmail = ({
   ownerName = 'Someone',
   noteTitle = 'a note',
   permission = 'read',
-  noteUrl = 'https://arcananotes.com',
+  noteUrl = 'https://notiv.pro',
 }: NoteSharedProps) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -44,7 +44,7 @@ const NoteSharedEmail = ({
         </Section>
         <Text style={footer}>
           {BRAND_NAME} ·{' '}
-          <Link href="https://arcananotes.com" style={{ color: 'inherit' }}>arcananotes.com</Link>
+          <Link href="https://notiv.pro" style={{ color: 'inherit' }}>notiv.pro</Link>
         </Text>
       </Container>
     </Body>
@@ -55,7 +55,7 @@ export const template = {
   component: NoteSharedEmail,
   subject: (d: NoteSharedProps) => `${d.ownerName || 'Someone'} shared "${d.noteTitle || 'a note'}" with you`,
   displayName: 'Note shared',
-  previewData: { ownerName: 'Alex', noteTitle: 'Trip planning', permission: 'write', noteUrl: 'https://arcananotes.com' },
+  previewData: { ownerName: 'Alex', noteTitle: 'Trip planning', permission: 'write', noteUrl: 'https://notiv.pro' },
 } satisfies TemplateEntry
 
 export default NoteSharedEmail

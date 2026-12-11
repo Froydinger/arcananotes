@@ -22,7 +22,7 @@ const NoteSharedInviteEmail = ({
   ownerName = 'Someone',
   noteTitle = 'a note',
   permission = 'read',
-  signupUrl = 'https://arcananotes.com',
+  signupUrl = 'https://notiv.pro',
   recipient = '',
 }: NoteSharedInviteProps) => (
   <Html lang="en" dir="ltr">
@@ -50,7 +50,7 @@ const NoteSharedInviteEmail = ({
         </Section>
         <Text style={footer}>
           {BRAND_NAME} ·{' '}
-          <Link href="https://arcananotes.com" style={{ color: 'inherit' }}>arcananotes.com</Link>
+          <Link href="https://notiv.pro" style={{ color: 'inherit' }}>notiv.pro</Link>
         </Text>
       </Container>
     </Body>
@@ -66,7 +66,7 @@ export const template = {
     ownerName: 'Alex',
     noteTitle: 'Trip planning',
     permission: 'write',
-    signupUrl: 'https://arcananotes.com',
+    signupUrl: 'https://notiv.pro',
     recipient: 'friend@example.com',
   },
 } satisfies TemplateEntry

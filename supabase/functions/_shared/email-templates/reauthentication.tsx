@@ -53,7 +53,7 @@ export const ReauthenticationEmail = ({ token }: ReauthenticationEmailProps) => 
             email.
           </Text>
         </Section>
-        <Text style={footer}>{BRAND_NAME} · arcananotes.com</Text>
+        <Text style={footer}>{BRAND_NAME} · notiv.pro</Text>
       </Container>
     </Body>
   </Html>
