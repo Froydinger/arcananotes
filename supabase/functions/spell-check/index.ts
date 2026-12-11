@@ -89,7 +89,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`${action} checking text:`, content.substring(0, 100) + '...');
+    console.log(`${action} checking text (${content.length} chars)`);
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -140,8 +140,8 @@ serve(async (req) => {
     const data = await response.json();
     let result = data.choices[0]?.message?.content;
 
-    console.log(`${action} completed successfully. Raw result:`, result);
-    console.log('Data choices:', data.choices);
+    console.log(`${action} completed successfully`);
+    
 
     // Ensure we have content
     if (!result || result.trim() === '') {
@@ -189,7 +189,7 @@ serve(async (req) => {
       responseData.newTitle = newTitle;
     }
 
-    console.log('Sending response:', responseData);
+    
 
     return new Response(
       JSON.stringify(responseData), 

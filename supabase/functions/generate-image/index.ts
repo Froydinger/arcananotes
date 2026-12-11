@@ -167,7 +167,7 @@ serve(async (req) => {
 
     const { data: signedUrlData } = await serviceClient.storage
       .from("note-images")
-      .createSignedUrl(filePath, 60 * 60 * 24 * 365);
+      .createSignedUrl(filePath, 60 * 60) // short-lived; refreshed on load;
 
     const finalUrl = signedUrlData?.signedUrl || imageUrl;
 

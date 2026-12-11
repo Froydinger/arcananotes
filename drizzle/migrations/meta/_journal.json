@@ -15,6 +15,13 @@
       "when": 1796964497592,
       "tag": "0001_harden_sharing_and_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796966194777,
+      "tag": "0002_lock_down_account_lookups",
+      "breakpoints": true
     }
   ]
 }

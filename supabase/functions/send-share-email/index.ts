@@ -25,7 +25,6 @@ Deno.serve(async (req) => {
   try { body = await req.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
   const templateName = String(body?.templateName || '')
   const recipientEmail = String(body?.recipientEmail || '').trim()
-  const idempotencyKey = String(body?.idempotencyKey || crypto.randomUUID()).slice(0, 200)
   const noteId = String(body?.noteId || '')
   const rawData = body?.templateData && typeof body.templateData === 'object' ? body.templateData : {}
   if (!ALLOWED.has(templateName)) return json({ error: 'Unknown template' }, 400)
@@ -37,9 +36,14 @@ Deno.serve(async (req) => {
   // Only the note's owner may email, and only someone the note is shared with.
   const { data: note } = await supabase.from('notes').select('id, title, user_id').eq('id', noteId).maybeSingle()
   if (!note || note.user_id !== user.id) return json({ error: 'Forbidden' }, 403)
-  const { data: share } = await supabase.from('shared_notes').select('permission')
+  const { data: share } = await supabase.from('shared_notes').select('id, permission, shared_with_user_id')
     .eq('note_id', noteId).eq('owner_id', user.id).ilike('shared_with_email', recipientEmail).maybeSingle()
   if (!share) return json({ error: 'Recipient is not shared on this note' }, 403)
+  // Template must match the share's real state.
+  if (templateName === 'note-shared' && !share.shared_with_user_id) return json({ error: 'Template mismatch' }, 400)
+  if (templateName === 'note-shared-invite' && share.shared_with_user_id) return json({ error: 'Template mismatch' }, 400)
+  // One email per template per share, whatever the caller sends.
+  const serverKey = `${templateName}-${share.id}`
 
   // Note details come from the server, not the caller.
   const meta = user.user_metadata || {}
@@ -63,7 +67,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const result = await sendTemplateEmail(templateName, recipientEmail, { templateData, idempotencyKey })
+    const result = await sendTemplateEmail(templateName, recipientEmail, { templateData, idempotencyKey: serverKey })
     if (result.sent) { await log('sent'); return json({ success: true }) }
     await log('suppressed')
     return json({ success: false, reason: 'email_suppressed' })
